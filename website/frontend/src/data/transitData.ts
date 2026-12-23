@@ -8898,3 +8898,15 @@ export const CITY_STOP_GROUPS: CityStopGroup[] = (() => {
 
   return Array.from(byLowerCity.values()).sort((a, b) => a.city.localeCompare(b.city));
 })();
+
+export const OPERATOR_FLEET_OPTIONS = [
+  { value: 'PRTC PEPSU', display: 'PRTC PEPSU (Punjab), Punjab, India', badge: 'Govt' },
+  { value: 'Punbus', display: 'Punbus / Punjab Roadways (Punjab), Punjab, India', badge: 'Govt' },
+  { value: 'Orbit Aviators', display: 'Orbit Aviators (Punjab), Punjab, India', badge: 'Volvo AC' },
+  { value: 'Libra Bus', display: 'Libra Bus Service (Punjab), Punjab, India', badge: 'Private' },
+  { value: 'New Deep', display: 'New Deep Transport (Punjab), Punjab, India', badge: 'Private' },
+  { value: 'Jujhar', display: 'Jujhar Bus Service (Punjab), Punjab, India', badge: 'Private' },
+  { value: 'CTU', display: 'CTU Chandigarh (Punjab), Punjab, India', badge: 'Govt' },
+  { value: 'Haryana Roadways', display: 'Haryana Roadways (Punjab), Punjab, India', badge: 'Govt' },
+  { value: 'Local Mini Bus', display: 'Local Mini Bus (Punjab), Punjab, India', badge: 'Local' },
+];

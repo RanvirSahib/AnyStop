@@ -19,13 +19,12 @@ import {
   X
 } from 'lucide-react';
 import { SpottedReport } from '../types/transit';
-import { ALL_PUNJAB_LOCATIONS } from '../data/transitData';
+import { ALL_PUNJAB_LOCATIONS, OPERATOR_FLEET_OPTIONS } from '../data/transitData';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { AnyStopLogo } from '../components/AnyStopLogo';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { formatLocationDisplay, renderHighlightedLocation } from '../components/StopSelectMenu';
-import { OPERATOR_FLEET_OPTIONS } from '../components/SpottedFeedModal';
 import { SharedBusCard } from '../components/SharedBusCard';
 import { loadSpottedReports, saveSpottedReports } from '../utils/spottedStorage';
 import './SpottedPage.css';
