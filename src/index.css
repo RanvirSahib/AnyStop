@@ -2149,6 +2149,106 @@ h2 {
   flex: 1;
 }
 
+.card-mid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.op-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.fare-panel {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  padding: 2px 0 2px 14px;
+  border-left: 1.5px solid var(--line);
+}
+
+.fare-kicker {
+  font-family: "Plus Jakarta Sans", "Figtree", system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.2;
+  margin-bottom: 3px;
+}
+
+.fare-amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.5px;
+  font-family: "Bricolage Grotesque", Georgia, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.fare-currency {
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.72em;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 1px;
+}
+
+.fare-sub {
+  font-family: "Plus Jakarta Sans", "Figtree", system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #0B8F82;
+  line-height: 1.25;
+  margin-top: 3px;
+}
+
+@media(min-width: 640px) {
+  .card-mid-row {
+    gap: 18px;
+  }
+
+  .fare-panel {
+    padding: 2px 2px 2px 20px;
+    min-width: 104px;
+  }
+
+  .fare-kicker {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+
+  .fare-amount {
+    font-size: 29px;
+  }
+
+  .fare-sub {
+    font-size: 11.5px;
+    margin-top: 4px;
+  }
+}
+
+:root[data-theme="dark"] .fare-panel {
+  border-left-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .fare-currency {
+  color: #A9A2C8;
+}
+
+:root[data-theme="dark"] .fare-sub {
+  color: #4DE0CF;
+}
+
 .op {
   font-weight: 700;
   font-size: 16px;
@@ -2157,7 +2257,107 @@ h2 {
 }
 
 @media(min-width: 640px) {
-  .op {
+  .card-mid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.op-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.fare-panel {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  padding: 2px 0 2px 14px;
+  border-left: 1.5px solid var(--line);
+}
+
+.fare-kicker {
+  font-family: "Plus Jakarta Sans", "Figtree", system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.2;
+  margin-bottom: 3px;
+}
+
+.fare-amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.5px;
+  font-family: "Bricolage Grotesque", Georgia, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.fare-currency {
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.72em;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 1px;
+}
+
+.fare-sub {
+  font-family: "Plus Jakarta Sans", "Figtree", system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #0B8F82;
+  line-height: 1.25;
+  margin-top: 3px;
+}
+
+@media(min-width: 640px) {
+  .card-mid-row {
+    gap: 18px;
+  }
+
+  .fare-panel {
+    padding: 2px 2px 2px 20px;
+    min-width: 104px;
+  }
+
+  .fare-kicker {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+
+  .fare-amount {
+    font-size: 29px;
+  }
+
+  .fare-sub {
+    font-size: 11.5px;
+    margin-top: 4px;
+  }
+}
+
+:root[data-theme="dark"] .fare-panel {
+  border-left-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .fare-currency {
+  color: #A9A2C8;
+}
+
+:root[data-theme="dark"] .fare-sub {
+  color: #4DE0CF;
+}
+
+.op {
     font-size: 18px;
     line-height: 1.3;
   }
@@ -2254,39 +2454,6 @@ h2 {
 
 :root[data-theme="dark"] .b-n svg {
   color: #A9A2C8;
-}
-
-.b-fare {
-  background: rgba(5, 150, 105, 0.11);
-  border: 1.5px solid rgba(5, 150, 105, 0.36);
-  border-radius: 9px;
-  padding: 5px 11px;
-  font-size: 13.5px;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  color: #046C4E;
-}
-
-.b-fare svg {
-  color: #059669;
-}
-
-:root[data-theme="dark"] .b-fare {
-  background: rgba(52, 211, 153, 0.15);
-  border-color: rgba(52, 211, 153, 0.38);
-  color: #6EE7B7;
-}
-
-:root[data-theme="dark"] .b-fare svg {
-  color: #6EE7B7;
-}
-
-@media(min-width: 640px) {
-  .b-fare {
-    padding: 6px 13px;
-    font-size: 15.5px;
-    gap: 6px;
-  }
 }
 
 .b-daily svg {

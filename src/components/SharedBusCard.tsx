@@ -1,5 +1,5 @@
 import React from 'react';
-import { Banknote, Building2, Calendar, Globe, Landmark, Milestone, Radio, Snowflake, Ticket, Trash2, Users, Wind, Zap } from 'lucide-react';
+import { Building2, Calendar, Globe, Landmark, Milestone, Radio, Snowflake, Ticket, Trash2, Users, Wind, Zap } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { translateOwnerBadgeLabel } from '../i18n/translations';
 import { SpottedReport } from '../types/transit';
@@ -109,13 +109,32 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
           </div>
         </div>
 
-        {/* Operator, Status, and Badges */}
+        {/* Operator, Dedicated Fare Panel, and Badges */}
         <div>
-          <div className="op flex items-center gap-2">
-            <span>{operatorName}</span>
-          </div>
-          <div className="meta">
-            {busClass} • {t('shared.spottedAgo', { time: relativeElapsed })}
+          <div className="card-mid-row">
+            <div className="op-block">
+              <div className="op flex items-center gap-2">
+                <span>{operatorName}</span>
+              </div>
+              <div className="meta">
+                {busClass} • {t('shared.spottedAgo', { time: relativeElapsed })}
+              </div>
+            </div>
+
+            <div
+              className="fare-panel"
+              title={`Base Fare: ₹${baseFare} + GST (${gstRatePercent}%): ₹${gstAmount}`}
+              aria-label={t('bus.maxFare', { fare: maxFare })}
+            >
+              <span className="fare-kicker">{t('bus.fareLabel')}</span>
+              <div className="fare-amount">
+                <span className="fare-currency" aria-hidden="true">₹</span>
+                <span>{maxFare}</span>
+              </div>
+              <span className="fare-sub">
+                {gstRatePercent > 0 ? `${t('bus.inclGst')} (${gstRatePercent}%)` : t('bus.inclGst')}
+              </span>
+            </div>
           </div>
 
           <div className="badges">
@@ -153,7 +172,7 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
             <span
               className={`badge ${
                 report.crowdLevel === 'Low'
-                  ? 'b-fare'
+                  ? 'b-non-ac'
                   : report.crowdLevel === 'Moderate'
                   ? 'b-l'
                   : 'b-next'
@@ -167,15 +186,6 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
                   ? t('shared.crowdMed')
                   : t('shared.crowdHigh')}
               </span>
-            </span>
-
-            {/* Maximum Price incl. GST */}
-            <span
-              className="badge b-fare"
-              title={`Base Fare: ₹${baseFare} + GST (${gstRatePercent}%): ₹${gstAmount}`}
-            >
-              <Banknote size={16} strokeWidth={2.2} aria-hidden="true" />
-              <span>{t('bus.maxFare', { fare: maxFare })}</span>
             </span>
 
             {/* Boarding / Booking Mode */}

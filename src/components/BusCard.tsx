@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Banknote, Building2, Calendar, CalendarClock, Clock, Globe, Landmark, MapPin, Milestone, Snowflake, Ticket, Wind, Zap } from 'lucide-react';
+import { Building2, Calendar, CalendarClock, Clock, Globe, Landmark, MapPin, Milestone, Snowflake, Ticket, Wind, Zap } from 'lucide-react';
 import { ComputedTrip } from '../types/transit';
 import { formatMinutesToTime, formatDuration, getTodayDateString } from '../utils/transitEngine';
 import { OWN } from '../data/transitData';
@@ -68,14 +68,33 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
           </div>
         </div>
 
-        {/* Operator, Status, and Badges */}
+        {/* Operator, Dedicated Fare Panel, and Badges */}
         <div>
-          <div className="op">{trip.operator}</div>
-          <div className="meta">
-            {trip.busClass}
-            {!trip.hasDeparted && isToday && trip.minutesUntilDeparture <= 90
-              ? ` • ${t('bus.leavesIn', { mins: trip.minutesUntilDeparture })}`
-              : ''}
+          <div className="card-mid-row">
+            <div className="op-block">
+              <div className="op">{trip.operator}</div>
+              <div className="meta">
+                {trip.busClass}
+                {!trip.hasDeparted && isToday && trip.minutesUntilDeparture <= 90
+                  ? ` • ${t('bus.leavesIn', { mins: trip.minutesUntilDeparture })}`
+                  : ''}
+              </div>
+            </div>
+
+            <div
+              className="fare-panel"
+              title={`Base Fare: ₹${trip.baseFare} + GST (${trip.gstRatePercent}%): ₹${trip.gstAmount}`}
+              aria-label={t('bus.maxFare', { fare: trip.maxFare })}
+            >
+              <span className="fare-kicker">{t('bus.fareLabel')}</span>
+              <div className="fare-amount">
+                <span className="fare-currency" aria-hidden="true">₹</span>
+                <span>{trip.maxFare}</span>
+              </div>
+              <span className="fare-sub">
+                {trip.gstRatePercent > 0 ? `${t('bus.inclGst')} (${trip.gstRatePercent}%)` : t('bus.inclGst')}
+              </span>
+            </div>
           </div>
 
           <div className="badges">
@@ -119,15 +138,6 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
                     ? t('bus.stopBetweenSingle')
                     : t('bus.stopsBetween', { count: trip.intermediateStops })}
               </span>
-            </span>
-
-            {/* Maximum Price incl. GST */}
-            <span
-              className="badge b-fare"
-              title={`Base Fare: ₹${trip.baseFare} + GST (${trip.gstRatePercent}%): ₹${trip.gstAmount}`}
-            >
-              <Banknote size={16} strokeWidth={2.2} aria-hidden="true" />
-              <span>{t('bus.maxFare', { fare: trip.maxFare })}</span>
             </span>
 
             {/* Daily Service Badge */}
