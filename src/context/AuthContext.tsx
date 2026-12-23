@@ -11,6 +11,7 @@ import {
   sendOtpToIdentifier,
   verifyOtpWithSupabase,
   signUpWithOtp as signUpWithOtpService,
+  syncUserSessionToLocalDb,
   AuthResult,
 } from '../services/authService';
 
@@ -71,12 +72,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     async function initSession() {
       if (!isSupabaseActive || !supabase) {
-        setIsLoadingAuth(false);
+        if (isMounted) setIsLoadingAuth(false);
         return;
       }
 
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const sessionPromise = supabase.auth.getSession();
+        const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500));
+        const result = await Promise.race([sessionPromise, timeoutPromise]);
+        const session = result?.data?.session;
 
         if (session?.user && isMounted) {
           // Fetch corresponding profile from Postgres
@@ -158,6 +162,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = useCallback((user: UserSession) => {
     setCurrentUser(user);
+    syncUserSessionToLocalDb(user);
     try {
       localStorage.setItem('anystop_user', JSON.stringify(user));
     } catch {
@@ -180,6 +185,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(prev => {
       if (!prev) return null;
       const updated = { ...prev, ...updates, id: userId || prev.id };
+      syncUserSessionToLocalDb(updated);
       try {
         localStorage.setItem('anystop_user', JSON.stringify(updated));
       } catch {
@@ -224,6 +230,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCurrentUser(prev => {
         if (!prev) return null;
         const updated = { ...prev, id: userId || prev.id, avatarUrl: finalAvatarUrl };
+        syncUserSessionToLocalDb(updated);
         try {
           localStorage.setItem('anystop_user', JSON.stringify(updated));
         } catch {
@@ -250,6 +257,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(prev => {
       if (!prev) return null;
       const updated = { ...prev, avatarUrl: undefined };
+      syncUserSessionToLocalDb(updated);
       try {
         localStorage.setItem('anystop_user', JSON.stringify(updated));
       } catch {

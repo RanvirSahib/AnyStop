@@ -1,16 +1,19 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Banknote, Building2, Calendar, CalendarClock, Clock, Globe, Landmark, MapPin, Milestone, Snowflake, Ticket, Wind, Zap } from 'lucide-react';
 import { ComputedTrip } from '../types/transit';
 import { formatMinutesToTime, formatDuration, getTodayDateString } from '../utils/transitEngine';
-import { OWNL, OWN } from '../data/transitData';
+import { OWN } from '../data/transitData';
+import { useLanguage } from '../context/LanguageContext';
+import { translateOwnerBadgeLabel } from '../i18n/translations';
 
 interface BusCardProps {
   trip: ComputedTrip;
   userFrom: string;
   userTo: string;
   isOpen: boolean;
-  onToggleOpen: () => void;
+  onToggleOpen: (cardKey: string) => void;
   onBookOnline?: (trip: ComputedTrip) => void;
-  index: number;
+  index?: number;
 }
 
 export const BusCard: React.FC<BusCardProps> = React.memo(({
@@ -20,22 +23,33 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
   isOpen,
   onToggleOpen,
   onBookOnline,
-  index
 }) => {
+  const { t } = useLanguage();
+  // Lazy-mount the full stops list only when a card has been opened at least once
+  const [hasOpened, setHasOpened] = useState(isOpen);
+
+  useEffect(() => {
+    if (isOpen && !hasOpened) {
+      setHasOpened(true);
+    }
+  }, [isOpen, hasOpened]);
+
   const isVolvo = trip.busClass === 'Volvo AC';
   const isAc = trip.busClass === 'HVAC' || trip.busClass === 'HVAC Semi-Deluxe' || trip.busClass === 'Volvo AC';
   const ownerCode = OWN[trip.operator] || (trip.ownership === 'gov' ? 'G' : 'P');
-  const [ownerLabel, ownerClass] = OWNL[ownerCode] || ['Government', 'b-g'];
+  const ownerClass = ownerCode === 'G' ? 'b-g' : ownerCode === 'P' ? 'b-p' : 'b-o';
+  const ownerLabel = translateOwnerBadgeLabel(ownerCode, t);
   const isToday = !trip.journeyDate || trip.journeyDate === getTodayDateString();
 
-  // Stoppage list items with defensive fallbacks
-  const fromName = (userFrom || '').split(' (')[0] || 'Origin';
-  const toName = (userTo || '').split(' (')[0] || 'Destination';
+  // Show the actual matched stand name so city-wide searches clarify which stand the bus uses
+  const actualFromStop = trip.stops[trip.fromIndex]?.[0] || userFrom || '';
+  const actualToStop = trip.stops[trip.toIndex]?.[0] || userTo || '';
+  const fromName = actualFromStop.split(' (')[0] || 'Origin';
+  const toName = actualToStop.split(' (')[0] || 'Destination';
 
   return (
     <article
       className={`card ${trip.hasDeparted ? 'gone' : ''} ${isOpen ? 'open' : ''}`}
-      style={{ animationDelay: `${Math.min(index * 25, 200)}ms` }}
     >
       <div className="row">
         {/* Trip Departure and Arrival Times */}
@@ -60,29 +74,51 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
           <div className="meta">
             {trip.busClass}
             {!trip.hasDeparted && isToday && trip.minutesUntilDeparture <= 90
-              ? ` • leaves in ${trip.minutesUntilDeparture} min`
+              ? ` • ${t('bus.leavesIn', { mins: trip.minutesUntilDeparture })}`
               : ''}
           </div>
 
-          <div style={{ marginTop: '4px' }}>
+          <div className="badges">
             {/* Government / Private Badge */}
-            <span className={`badge ${ownerClass}`}>{ownerLabel}</span>
+            <span className={`badge ${ownerClass}`}>
+              {ownerCode === 'G' ? (
+                <Landmark size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              ) : (
+                <Building2 size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{ownerLabel}</span>
+            </span>
 
             {/* AC / Non-AC Comfort Badge */}
             <span className={`badge ${isAc ? 'b-ac' : 'b-non-ac'}`}>
-              {isAc ? '❄️ AC' : '🍃 Non-AC'}
+              {isAc ? (
+                <Snowflake size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              ) : (
+                <Wind size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{isAc ? t('bus.ac') : t('bus.nonAc')}</span>
             </span>
 
             {/* Express / Local Badge */}
             <span className={`badge ${trip.serviceType === 'E' ? 'b-e' : 'b-l'}`}>
-              {trip.serviceType === 'E' ? '⚡ Express' : '🐢 All-stop'}
+              {trip.serviceType === 'E' ? (
+                <Zap size={12.5} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Milestone size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{trip.serviceType === 'E' ? t('bus.express') : t('bus.allStop')}</span>
             </span>
 
             {/* Intermediate Stops */}
             <span className="badge b-n">
-              {trip.intermediateStops === 0
-                ? 'Non-stop'
-                : `${trip.intermediateStops} stop${trip.intermediateStops === 1 ? '' : 's'} between`}
+              <MapPin size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              <span>
+                {trip.intermediateStops === 0
+                  ? t('bus.nonStop')
+                  : trip.intermediateStops === 1
+                    ? t('bus.stopBetweenSingle')
+                    : t('bus.stopsBetween', { count: trip.intermediateStops })}
+              </span>
             </span>
 
             {/* Maximum Price incl. GST */}
@@ -90,32 +126,47 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
               className="badge b-fare"
               title={`Base Fare: ₹${trip.baseFare} + GST (${trip.gstRatePercent}%): ₹${trip.gstAmount}`}
             >
-              Max ₹{trip.maxFare} (incl. GST)
+              <Banknote size={16} strokeWidth={2.2} aria-hidden="true" />
+              <span>{t('bus.maxFare', { fare: trip.maxFare })}</span>
             </span>
 
             {/* Daily Service Badge */}
             <span
               className="badge b-daily"
-              title="Confirmed regular stage carriage timetable: operates everyday (Mon–Sun, 365 days a year) with the same departure timings"
+              title={t('bus.dailyTimetableDesc')}
             >
-              📅 Daily service
+              <Calendar size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              <span>{t('bus.dailyService')}</span>
             </span>
 
             {/* Boarding / Booking Mode */}
             <span className="badge b-n">
-              {isVolvo ? 'Book online' : 'Pay on board'}
+              {isVolvo ? (
+                <Globe size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              ) : (
+                <Ticket size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{isVolvo ? t('bus.bookOnline') : t('bus.payOnBoard')}</span>
             </span>
 
-            {/* Next Bus Blink Badge */}
-            {trip.isNextBus && <span className="badge b-next">Next bus</span>}
+            {/* Next Bus Live Indicator */}
+            {trip.isNextBus && (
+              <span className="badge b-next">
+                <span className="badge-dot" aria-hidden="true" />
+                <span>{t('bus.nextBus')}</span>
+              </span>
+            )}
 
             {/* Departed / Tomorrow Badge */}
             {trip.hasDeparted && (
               <span
                 className="badge b-tomorrow"
-                title="Runs everyday with the same timetable. Next departure tomorrow."
+                title={t('bus.dailyTimetableDesc')}
               >
-                {isToday ? `Tomorrow at ${formatMinutesToTime(trip.depMinutes)}` : 'Departed'}
+                <Clock size={12.5} strokeWidth={2.1} aria-hidden="true" />
+                <span>
+                  {isToday ? t('bus.tomorrowAt', { time: formatMinutesToTime(trip.depMinutes) }) : t('bus.departed')}
+                </span>
               </span>
             )}
           </div>
@@ -125,10 +176,10 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
         <div className="acts">
           <button
             type="button"
-            onClick={onToggleOpen}
+            onClick={() => onToggleOpen(trip.id)}
             aria-expanded={isOpen}
           >
-            {isOpen ? 'Hide stops' : 'See all stops'}
+            {isOpen ? t('bus.hideStops') : t('bus.seeAllStops')}
           </button>
 
           {isVolvo && (
@@ -136,9 +187,9 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
               type="button"
               className="book"
               onClick={() => onBookOnline?.(trip)}
-              title="Reserve seats online"
+              title={t('bus.bookOnline')}
             >
-              Book online
+              {t('bus.bookOnline')}
             </button>
           )}
         </div>
@@ -147,31 +198,45 @@ export const BusCard: React.FC<BusCardProps> = React.memo(({
       {/* Expandable Stops Drawer */}
       <div className="stops">
         <div>
-          <div className="px-3 pt-2 pb-1.5 mb-2 rounded-lg bg-[var(--line)]/30 border border-[var(--line)]/50 text-[11px] text-[var(--muted)] flex items-center justify-between flex-wrap gap-1">
-            <span className="font-semibold text-[var(--ink)]">📅 Daily Fixed Timetable:</span>
-            <span>Runs everyday (Mon–Sun) at identical scheduled times</span>
-          </div>
-          <ol className="stoplist">
-            {trip.stops.map(([stopName, offsetMins], x) => {
-              const isEnd = x === trip.fromIndex || x === trip.toIndex;
-              const isIn = x > trip.fromIndex && x < trip.toIndex;
-              const stopTime = formatMinutesToTime(trip.startMinutes + offsetMins);
+          {hasOpened && (
+            <>
+              <div className="border-y border-[var(--line)] bg-[var(--teal)]/[0.045] dark:bg-white/[0.03] px-[18px] py-2.5 mb-1.5 flex items-center justify-between flex-wrap gap-x-4 gap-y-1">
+                <span className="inline-flex items-center gap-2 font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] font-bold tracking-[-0.01em] text-[var(--ink)]">
+                  <CalendarClock
+                    size={15}
+                    strokeWidth={2.1}
+                    className="text-[var(--teal)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{t('bus.dailyTimetableNote')}</span>
+                </span>
+                <span className="text-[12px] font-medium text-[var(--muted)] leading-snug">
+                  {t('bus.dailyTimetableDesc')}
+                </span>
+              </div>
+              <ol className="stoplist">
+                {trip.stops.map(([stopName, offsetMins], x) => {
+                  const isEnd = x === trip.fromIndex || x === trip.toIndex;
+                  const isIn = x > trip.fromIndex && x < trip.toIndex;
+                  const stopTime = formatMinutesToTime(trip.startMinutes + offsetMins);
 
-              return (
-                <li
-                  key={x}
-                  style={{ ['--i' as any]: x }}
-                  className={isEnd ? 'end' : isIn ? 'in' : ''}
-                >
-                  <span className="stop-name">{stopName}</span>
-                  <div className="stop-time-wrap">
-                    <span className="stop-time-val">~{stopTime}</span>
-                    <span className="stop-time-badge">Expected</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+                  return (
+                    <li
+                      key={x}
+                      className={isEnd ? 'end' : isIn ? 'in' : ''}
+                    >
+                      <span className="stop-name">{stopName}</span>
+                      <div className="stop-time-wrap">
+                        <span className="stop-time-val" title="Estimated stop timing">
+                          ~{stopTime}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          )}
         </div>
       </div>
     </article>

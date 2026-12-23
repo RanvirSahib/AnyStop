@@ -1,5 +1,15 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { MapPin, Building2, X } from 'lucide-react';
+import { MapPinned, Building2, Navigation, X } from 'lucide-react';
+import { CITY_STOP_GROUPS } from '../data/transitData';
+import { useLanguage } from '../context/LanguageContext';
+
+interface StopSuggestion {
+  value: string;
+  isCity: boolean;
+  displayText: string;
+  subText?: string;
+  standCount?: number;
+}
 
 interface StopSelectMenuProps {
   id: string;
@@ -73,6 +83,7 @@ export const StopSelectMenu: React.FC<StopSelectMenuProps> = ({
   otherValue,
   onChange
 }) => {
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState(value || '');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -96,20 +107,57 @@ export const StopSelectMenu: React.FC<StopSelectMenuProps> = ({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Filter stops matching typed letters
-  const filteredStops = useMemo(() => {
+  // Filter cities and stops matching typed letters (cities appear first so users don't need to know stand names)
+  const filteredSuggestions = useMemo<StopSuggestion[]>(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return stops.filter(stop => {
-      const formatted = formatLocationDisplay(stop).toLowerCase();
-      return stop.toLowerCase().includes(q) || formatted.includes(q);
+
+    const cityMatches: StopSuggestion[] = [];
+    for (const group of CITY_STOP_GROUPS) {
+      const cityMatch = group.city.toLowerCase().includes(q);
+      const aliasMatch = group.aliases?.some((a) => a.toLowerCase().includes(q)) ?? false;
+      const stopMatch = group.stops.some((s) => s.toLowerCase().includes(q));
+      if (cityMatch || aliasMatch || stopMatch) {
+        const previewStands =
+          group.stops.length > 1
+            ? group.stops.map((s) => s.replace(/\s*Bus Stand$/i, '')).join(' · ')
+            : group.stops[0];
+        cityMatches.push({
+          value: group.city,
+          isCity: true,
+          displayText: group.city,
+          subText: previewStands,
+          standCount: group.stops.length
+        });
+      }
+    }
+
+    // Prioritize cities whose name starts with query
+    cityMatches.sort((a, b) => {
+      const aStarts = a.displayText.toLowerCase().startsWith(q) ? 0 : 1;
+      const bStarts = b.displayText.toLowerCase().startsWith(q) ? 0 : 1;
+      if (aStarts !== bStarts) return aStarts - bStarts;
+      return (b.standCount || 1) - (a.standCount || 1) || a.displayText.localeCompare(b.displayText);
     });
+
+    const stopMatches: StopSuggestion[] = stops
+      .filter((stop) => {
+        const formatted = formatLocationDisplay(stop).toLowerCase();
+        return stop.toLowerCase().includes(q) || formatted.includes(q);
+      })
+      .map((stop) => ({
+        value: stop,
+        isCity: false,
+        displayText: formatLocationDisplay(stop)
+      }));
+
+    return [...cityMatches, ...stopMatches];
   }, [stops, query]);
 
   // Reset highlight index when filtered list changes
   useEffect(() => {
     setHighlightedIndex(0);
-  }, [filteredStops]);
+  }, [filteredSuggestions]);
 
   // Scroll active item into view
   useEffect(() => {
@@ -140,14 +188,14 @@ export const StopSelectMenu: React.FC<StopSelectMenuProps> = ({
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setHighlightedIndex(prev => (prev + 1) % (filteredStops.length || 1));
+      setHighlightedIndex(prev => (prev + 1) % (filteredSuggestions.length || 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setHighlightedIndex(prev => (prev - 1 + filteredStops.length) % (filteredStops.length || 1));
+      setHighlightedIndex(prev => (prev - 1 + filteredSuggestions.length) % (filteredSuggestions.length || 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (filteredStops[highlightedIndex]) {
-        handleSelect(filteredStops[highlightedIndex]);
+      if (filteredSuggestions[highlightedIndex]) {
+        handleSelect(filteredSuggestions[highlightedIndex].value);
       }
     } else if (e.key === 'Escape') {
       setIsOpen(false);
@@ -163,7 +211,7 @@ export const StopSelectMenu: React.FC<StopSelectMenuProps> = ({
 
       {/* Input Box matching reference style */}
       <div className={`location-input-box ${isOpen ? 'focused' : ''}`}>
-        <MapPin className="location-pin-icon" />
+        <MapPinned className="location-pin-icon" strokeWidth={2.1} aria-hidden="true" />
 
         <input
           ref={inputRef}
@@ -201,8 +249,8 @@ export const StopSelectMenu: React.FC<StopSelectMenuProps> = ({
               type="button"
               onClick={handleClear}
               className="location-action-btn"
-              title="Clear text"
-              aria-label="Clear text"
+              title={t('stopMenu.clearText')}
+              aria-label={t('stopMenu.clearText')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -213,36 +261,53 @@ export const StopSelectMenu: React.FC<StopSelectMenuProps> = ({
       {/* Dropdown Menu - only visible when user has typed letters and has matching results or no matches */}
       {isOpen && query.trim().length > 0 && (
         <div className="location-dropdown-menu" role="listbox">
-          {filteredStops.length === 0 ? (
+          {filteredSuggestions.length === 0 ? (
             <div className="location-empty-state">
-              <span>No bus stops found matching "{query.trim()}"</span>
+              <span>{t('stopMenu.noMatches')} ("{query.trim()}")</span>
             </div>
           ) : (
             <ul ref={listRef} className="location-dropdown-list">
-              {filteredStops.map((stop, index) => {
+              {filteredSuggestions.slice(0, 50).map((item, index) => {
                 const isHighlighted = index === highlightedIndex;
-                const isSelected = value === stop;
-                const isOther = otherValue === stop;
-                const formattedName = formatLocationDisplay(stop);
+                const isSelected = value.trim().toLowerCase() === item.value.toLowerCase();
+                const isOther = otherValue?.trim().toLowerCase() === item.value.toLowerCase();
 
                 return (
                   <li
-                    key={stop}
+                    key={`${item.isCity ? 'city' : 'stop'}-${item.value}`}
                     role="option"
                     aria-selected={isSelected}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => handleSelect(stop)}
-                    className={`location-menu-item ${isHighlighted ? 'highlighted' : ''} ${
-                      isSelected ? 'selected' : ''
-                    }`}
+                    onClick={() => handleSelect(item.value)}
+                    className={`location-menu-item ${item.isCity ? 'city-item' : ''} ${
+                      isHighlighted ? 'highlighted' : ''
+                    } ${isSelected ? 'selected' : ''}`}
                   >
-                    <Building2 className="location-building-icon" />
-                    <span className="location-item-text truncate">
-                      {renderHighlightedLocation(formattedName, query)}
-                    </span>
+                    {item.isCity ? (
+                      <Navigation className="location-city-icon" />
+                    ) : (
+                      <Building2 className="location-building-icon" />
+                    )}
+                    <div className="location-item-content">
+                      <span className="location-item-text truncate">
+                        {renderHighlightedLocation(item.displayText, query)}
+                      </span>
+                      {item.subText && (
+                        <span className="location-city-sub truncate">
+                          {item.subText}
+                        </span>
+                      )}
+                    </div>
+                    {item.isCity && (
+                      <span className="location-city-badge">
+                        {item.standCount && item.standCount > 1
+                          ? t('stopMenu.cityBadge', { count: item.standCount })
+                          : t('stopMenu.citySingle')}
+                      </span>
+                    )}
                     {isOther && (
                       <span className="location-item-badge">
-                        Opposite
+                        {t('stopMenu.opposite')}
                       </span>
                     )}
                   </li>

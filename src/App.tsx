@@ -2,12 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { BusFinderPage } from './pages/BusFinderPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ContactPage } from './pages/ContactPage';
+import { InquiriesPage } from './pages/InquiriesPage';
+import { SpottedPage } from './pages/SpottedPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { registerNativeBackButton } from './utils/nativeApp';
 
 const AnimatedRoutes: React.FC = () => {
@@ -79,6 +83,18 @@ const AnimatedRoutes: React.FC = () => {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/contact-us" element={<Navigate to="/contact" replace />} />
 
+          {/* 6. Bus Stand Free Helpline & Inquiry Directory Page */}
+          <Route path="/inquiries" element={<InquiriesPage />} />
+          <Route path="/helplines" element={<Navigate to="/inquiries" replace />} />
+
+          {/* 7. Live Spotted Bus Feed Page */}
+          <Route path="/spotted" element={<SpottedPage />} />
+          <Route path="/live" element={<Navigate to="/spotted" replace />} />
+
+          {/* 8. Privacy Policy Page */}
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+
           {/* Wildcard / Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -91,11 +107,13 @@ export const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <AnimatedRoutes />
-          </BrowserRouter>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <AnimatedRoutes />
+            </BrowserRouter>
+          </AuthProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

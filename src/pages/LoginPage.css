@@ -19,9 +19,9 @@
   color-scheme: light;
   font: 400 17px/1.5 "Figtree", system-ui, sans-serif;
   color: var(--ink);
-  background: radial-gradient(700px 420px at 15% 0%, rgba(255,90,78,.18), transparent 60%),
-              radial-gradient(600px 400px at 100% 100%, rgba(255,176,32,.22), transparent 60%),
-              linear-gradient(160deg, #FFF5EC, #FDE6D2);
+  background: radial-gradient(700px 420px at 15% 0%, rgba(255, 90, 78, .18), transparent 60%),
+    radial-gradient(600px 400px at 100% 100%, rgba(255, 176, 32, .22), transparent 60%),
+    linear-gradient(160deg, #FFF5EC, #FDE6D2);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
@@ -53,9 +53,9 @@
   --field: #FFF8F1;
   --teal: #0B8F82;
   color-scheme: light;
-  background: radial-gradient(700px 420px at 15% 0%, rgba(255,90,78,.18), transparent 60%),
-              radial-gradient(600px 400px at 100% 100%, rgba(255,176,32,.22), transparent 60%),
-              linear-gradient(160deg, #FFF5EC, #FDE6D2);
+  background: radial-gradient(700px 420px at 15% 0%, rgba(255, 90, 78, .18), transparent 60%),
+    radial-gradient(600px 400px at 100% 100%, rgba(255, 176, 32, .22), transparent 60%),
+    linear-gradient(160deg, #FFF5EC, #FDE6D2);
   color: var(--ink);
 }
 
@@ -73,9 +73,9 @@
   --field: #1A1535;
   --teal: #4DE0CF;
   color-scheme: dark;
-  background: radial-gradient(700px 420px at 15% 0%, rgba(255,90,78,.38), transparent 60%),
-              radial-gradient(600px 400px at 100% 100%, rgba(255,176,32,.25), transparent 60%),
-              linear-gradient(160deg, #1F1A3F, #3B1D63);
+  background: radial-gradient(700px 420px at 15% 0%, rgba(255, 90, 78, .38), transparent 60%),
+    radial-gradient(600px 400px at 100% 100%, rgba(255, 176, 32, .25), transparent 60%),
+    linear-gradient(160deg, #1F1A3F, #3B1D63);
   color: var(--ink);
 }
 
@@ -93,9 +93,9 @@
     --field: #1A1535;
     --teal: #4DE0CF;
     color-scheme: dark;
-    background: radial-gradient(700px 420px at 15% 0%, rgba(255,90,78,.38), transparent 60%),
-                radial-gradient(600px 400px at 100% 100%, rgba(255,176,32,.25), transparent 60%),
-                linear-gradient(160deg, #1F1A3F, #3B1D63);
+    background: radial-gradient(700px 420px at 15% 0%, rgba(255, 90, 78, .38), transparent 60%),
+      radial-gradient(600px 400px at 100% 100%, rgba(255, 176, 32, .25), transparent 60%),
+      linear-gradient(160deg, #1F1A3F, #3B1D63);
     color: var(--ink);
   }
 
@@ -122,8 +122,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 12px 16px 84px;
+  justify-content: flex-start;
+  padding: 20px 16px 104px;
   position: relative;
   z-index: 2;
   overflow-x: hidden;
@@ -136,10 +136,10 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  max-width: 410px;
+  max-width: 460px;
   margin: 0 auto 18px;
-  gap: 12px;
-  padding: 8px 14px;
+  gap: 10px;
+  padding: 8px 16px;
   border-radius: 99px;
   background: rgba(31, 26, 63, 0.98);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -162,6 +162,16 @@
   padding: 0;
 }
 
+.stopsense-login .login-brand-logo svg {
+  height: 36px;
+}
+
+@media (min-width: 640px) {
+  .stopsense-login .login-brand-logo svg {
+    height: 40px;
+  }
+}
+
 .stopsense-login .logo i {
   width: 14px;
   height: 14px;
@@ -173,9 +183,12 @@
 }
 
 @keyframes ss-pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 0 4px rgba(255, 90, 78, 0.3);
   }
+
   50% {
     box-shadow: 0 0 0 9px rgba(255, 90, 78, 0.1);
   }
@@ -243,6 +256,8 @@
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 
@@ -258,25 +273,23 @@
   color: #FFFFFF;
 }
 
-[data-theme="light"] .stopsense-login .ticket-stack .ticket {
-  filter: drop-shadow(0 18px 30px rgba(35, 31, 61, 0.12));
+[data-theme="light"] .stopsense-login .ticket-flip-scene .ticket {
+  filter: drop-shadow(0 18px 30px rgba(35, 31, 61, 0.14));
 }
 
 [data-theme="light"] .stopsense-login .ticket.ticket-front {
   filter: drop-shadow(0 20px 32px rgba(35, 31, 61, 0.16));
 }
 
-.stopsense-login .ticket-stack {
-  display: grid;
-  grid-template-columns: 100%;
-  grid-template-rows: auto;
-  perspective: 1200px;
-  perspective-origin: 50% 40%;
+.stopsense-login .ticket-flip-scene {
+  perspective: 1400px;
+  perspective-origin: 50% 42%;
   position: relative;
   width: 100%;
   max-width: 390px;
   margin: 0 auto;
-  animation: ss-enter 0.8s cubic-bezier(.2,.9,.25,1) both;
+  animation: ss-enter 0.8s cubic-bezier(.2, .9, .25, 1) both;
+  transition: height 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes ss-enter {
@@ -284,45 +297,62 @@
     opacity: 0;
     transform: translateY(40px) scale(.96);
   }
+
   to {
     opacity: 1;
     transform: none;
   }
 }
 
-.stopsense-login .ticket-stack .ticket {
-  grid-column: 1;
-  grid-row: 1;
+.stopsense-login .ticket-flipper {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.stopsense-login .ticket-flipper.flipped {
+  transform: rotateY(180deg);
+}
+
+.stopsense-login .ticket-flip-scene .ticket {
+  top: 0;
+  left: 0;
   width: 100%;
   max-width: 390px;
   background: var(--paper);
   border-radius: 20px;
-  position: relative;
-  --cut: 126px;
+  --cut: 118px;
   -webkit-mask: radial-gradient(circle 12px at 0 calc(100% - var(--cut)), #0000 97%, #000) left/51% 100% no-repeat,
-                radial-gradient(circle 12px at 100% calc(100% - var(--cut)), #0000 97%, #000) right/51% 100% no-repeat;
+    radial-gradient(circle 12px at 100% calc(100% - var(--cut)), #0000 97%, #000) right/51% 100% no-repeat;
   mask: radial-gradient(circle 12px at 0 calc(100% - var(--cut)), #0000 97%, #000) left/51% 100% no-repeat,
-        radial-gradient(circle 12px at 100% calc(100% - var(--cut)), #0000 97%, #000) right/51% 100% no-repeat;
-  filter: drop-shadow(0 18px 30px rgba(0,0,0,.35));
-  will-change: transform, opacity, filter;
+    radial-gradient(circle 12px at 100% calc(100% - var(--cut)), #0000 97%, #000) right/51% 100% no-repeat;
+  filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.36));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transform-style: preserve-3d;
 }
 
-/* Front Ticket */
+.stopsense-login .ticket-login {
+  transform: rotateY(0deg);
+}
+
+.stopsense-login .ticket-signup {
+  transform: rotateY(180deg);
+}
+
+/* Front (active) face participates in document flow so scene & guest CTA never clip */
 .stopsense-login .ticket.ticket-front {
-  position: relative;
-  z-index: 30 !important;
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  position: relative !important;
+  z-index: 10 !important;
   pointer-events: auto !important;
-  filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.38));
 }
 
 .stopsense-login .ticket.ticket-front * {
   pointer-events: auto;
 }
 
-/* Ensure form, fields, and inputs on front card are always top layer and receive all pointer/keyboard events */
 .stopsense-login .ticket.ticket-front .main,
 .stopsense-login .ticket.ticket-front .form,
 .stopsense-login .ticket.ticket-front form,
@@ -342,229 +372,58 @@
   cursor: text !important;
 }
 
-/* Back Tickets Initial & Idle Resting Positions - Completely ignore pointer events so front card inputs are never blocked */
-.stopsense-login .ticket.ticket-back:not(.deal-to-top):not(.deal-front) {
+/* Reverse (inactive) face ignores all pointer/focus events */
+.stopsense-login .ticket.ticket-back {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1 !important;
   pointer-events: none !important;
 }
 
-.stopsense-login .ticket-signup.ticket-back {
+.stopsense-login .ticket.ticket-back input,
+.stopsense-login .ticket.ticket-back button {
+  pointer-events: none !important;
+}
+
+/* Subtle Guest Continue Link below Boarding Pass */
+.stopsense-login .guest-skip-wrap {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
   position: relative;
-  z-index: 1 !important;
-  opacity: 0.94;
-  transform: translate3d(16px, -10px, -30px) scale(0.97) rotate(2.8deg);
+  z-index: 20;
+}
+
+.stopsense-login .guest-skip-btn {
+  border: 1px solid rgba(35, 31, 61, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: 99px;
   cursor: pointer;
-  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.28)) brightness(0.96);
-  transition: transform 0.35s cubic-bezier(0.34, 1.3, 0.64, 1),
-              opacity 0.3s ease,
-              filter 0.3s ease;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
 
-.stopsense-login .ticket-login.ticket-back {
-  position: relative;
-  z-index: 1 !important;
-  opacity: 0.94;
-  transform: translate3d(-16px, -10px, -30px) scale(0.97) rotate(-2.8deg);
-  cursor: pointer;
-  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.28)) brightness(0.96);
-  transition: transform 0.35s cubic-bezier(0.34, 1.3, 0.64, 1),
-              opacity 0.3s ease,
-              filter 0.3s ease;
+.stopsense-login .guest-skip-btn:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+  border-color: var(--coral);
 }
 
-/* Peeking top zone of back card remains clickable to switch cards without covering form */
-.stopsense-login .ticket-signup.ticket-back::after {
-  content: "";
-  position: absolute;
-  top: -16px;
-  right: -20px;
-  width: 140px;
-  height: 50px;
-  pointer-events: auto !important;
-  cursor: pointer;
-  z-index: 5;
+[data-theme="dark"] .stopsense-login .guest-skip-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(31, 26, 63, 0.72);
+  color: #EAE4FF;
 }
 
-.stopsense-login .ticket-login.ticket-back::after {
-  content: "";
-  position: absolute;
-  top: -16px;
-  left: -20px;
-  width: 140px;
-  height: 50px;
-  pointer-events: auto !important;
-  cursor: pointer;
-  z-index: 5;
-}
-
-/* Hover effects on the peeking back tickets */
-.stopsense-login .ticket-signup.ticket-back:hover {
-  transform: translate3d(20px, -14px, -15px) scale(0.98) rotate(3.6deg);
-  opacity: 1;
-  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.38)) brightness(1);
-}
-
-.stopsense-login .ticket-login.ticket-back:hover {
-  transform: translate3d(-20px, -14px, -15px) scale(0.98) rotate(-3.6deg);
-  opacity: 1;
-  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.38)) brightness(1);
-}
-
-/* While resting in the background, hide interior text/buttons so nothing overlaps behind the front card */
-.stopsense-login .ticket.ticket-back:not(.deal-to-top):not(.deal-front) .form,
-.stopsense-login .ticket.ticket-back:not(.deal-to-top):not(.deal-front) .stub {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-/* Front card and card actively dealing to the front has 100% visible active contents */
-.stopsense-login .ticket.ticket-front .form,
-.stopsense-login .ticket.ticket-front .stub,
-.stopsense-login .ticket.deal-to-top .form,
-.stopsense-login .ticket.deal-to-top .stub,
-.stopsense-login .ticket.deal-front .form,
-.stopsense-login .ticket.deal-front .stub {
-  opacity: 1;
-  pointer-events: auto;
-  transition: opacity 0.25s ease;
-}
-
-/* Back ticket itself has no clickable form elements */
-.stopsense-login .ticket.ticket-back:not(.deal-to-top):not(.deal-front) input,
-.stopsense-login .ticket.ticket-back:not(.deal-to-top):not(.deal-front) button {
-  pointer-events: none !important;
-}
-
-.stopsense-login .ticket-peek-tab,
-.stopsense-login .ticket-back-hint {
-  display: none !important;
-}
-
-/* When switching to Sign up */
-.stopsense-login .ticket-signup.deal-to-top,
-.stopsense-login .ticket-signup.deal-front {
-  animation: ss-deal-signup-top 0.75s cubic-bezier(0.2, 0.88, 0.3, 1.08) forwards;
-  z-index: 25 !important;
-}
-
-.stopsense-login .ticket-login.drop-to-back,
-.stopsense-login .ticket-login.drop-back {
-  animation: ss-drop-login-back 0.7s cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
-  z-index: 1 !important;
-}
-
-/* When switching to Log in */
-.stopsense-login .ticket-login.deal-to-top,
-.stopsense-login .ticket-login.deal-front {
-  animation: ss-deal-login-top 0.75s cubic-bezier(0.2, 0.88, 0.3, 1.08) forwards;
-  z-index: 25 !important;
-}
-
-.stopsense-login .ticket-signup.drop-to-back,
-.stopsense-login .ticket-signup.drop-back {
-  animation: ss-drop-signup-back 0.7s cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
-  z-index: 1 !important;
-}
-
-/* Keyframes for Dealing & Dropping */
-@keyframes ss-deal-signup-top {
-  0% {
-    transform: translate3d(16px, -10px, -30px) scale(0.97) rotate(2.8deg);
-    opacity: 0.92;
-    z-index: 2;
-  }
-  35% {
-    transform: translate3d(68px, -115px, 95px) scale(1.07) rotate(10.5deg);
-    opacity: 1;
-    z-index: 30;
-    filter: drop-shadow(0 38px 65px rgba(0, 0, 0, 0.52)) brightness(1.03);
-  }
-  68% {
-    transform: translate3d(12px, -8px, 25px) scale(1.015) rotate(1.2deg);
-    z-index: 25;
-  }
-  88% {
-    transform: translate3d(-3px, 2px, 5px) scale(0.995) rotate(-0.4deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    opacity: 1;
-    z-index: 15;
-    filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.38)) brightness(1);
-  }
-}
-
-@keyframes ss-drop-login-back {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    opacity: 1;
-    z-index: 15;
-  }
-  30% {
-    transform: translate3d(-20px, 14px, -15px) scale(0.985) rotate(-1.5deg);
-    opacity: 0.95;
-    z-index: 1;
-  }
-  100% {
-    transform: translate3d(-16px, -10px, -30px) scale(0.97) rotate(-2.8deg);
-    opacity: 0.92;
-    z-index: 1;
-    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.25)) brightness(0.96);
-  }
-}
-
-@keyframes ss-deal-login-top {
-  0% {
-    transform: translate3d(-16px, -10px, -30px) scale(0.97) rotate(-2.8deg);
-    opacity: 0.92;
-    z-index: 2;
-  }
-  35% {
-    transform: translate3d(-68px, -115px, 95px) scale(1.07) rotate(-10.5deg);
-    opacity: 1;
-    z-index: 30;
-    filter: drop-shadow(0 38px 65px rgba(0, 0, 0, 0.52)) brightness(1.03);
-  }
-  68% {
-    transform: translate3d(-12px, -8px, 25px) scale(1.015) rotate(-1.2deg);
-    z-index: 25;
-  }
-  88% {
-    transform: translate3d(3px, 2px, 5px) scale(0.995) rotate(0.4deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    opacity: 1;
-    z-index: 15;
-    filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.38)) brightness(1);
-  }
-}
-
-@keyframes ss-drop-signup-back {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    opacity: 1;
-    z-index: 15;
-  }
-  30% {
-    transform: translate3d(20px, 14px, -15px) scale(0.985) rotate(1.5deg);
-    opacity: 0.95;
-    z-index: 1;
-  }
-  100% {
-    transform: translate3d(16px, -10px, -30px) scale(0.97) rotate(2.8deg);
-    opacity: 0.92;
-    z-index: 1;
-    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.25)) brightness(0.96);
-  }
-}
-
-/* Tear handling: fade out the back ticket */
-.stopsense-login .ticket-stack.tear .ticket-back {
-  opacity: 0 !important;
-  transform: translate3d(0, 40px, -40px) scale(0.92) !important;
-  pointer-events: none !important;
-  transition: opacity 0.45s ease, transform 0.45s ease !important;
+[data-theme="dark"] .stopsense-login .guest-skip-btn:hover {
+  background: rgba(36, 30, 69, 0.95);
+  border-color: var(--coral);
 }
 
 .stopsense-login .main {
@@ -617,10 +476,14 @@
 }
 
 @keyframes ss-go {
-  0%, 15% {
+
+  0%,
+  15% {
     left: 0;
   }
-  85%, 100% {
+
+  85%,
+  100% {
     left: calc(100% - 24px);
   }
 }
@@ -668,7 +531,7 @@
   width: calc(50% - 2px);
   border-radius: 99px;
   background: var(--ink);
-  transition: transform .45s cubic-bezier(.3,1.3,.4,1);
+  transition: transform .45s cubic-bezier(.3, 1.3, .4, 1);
   pointer-events: none !important;
 }
 
@@ -727,9 +590,12 @@
   min-height: 35px;
 }
 
-.stopsense-login .form.su .barcode {
-  height: 14px;
-  margin-top: 5px;
+.stopsense-login .form.su .barcode-scan-strip {
+  margin-top: 6px;
+}
+
+.stopsense-login .form.su .barcode-1d-svg {
+  height: 18px;
 }
 
 .stopsense-login .fld span {
@@ -751,7 +617,7 @@
 
 .stopsense-login .inp:focus-within {
   border-color: var(--coral);
-  box-shadow: 0 0 0 3px rgba(255,90,78,.18);
+  box-shadow: 0 0 0 3px rgba(255, 90, 78, .18);
 }
 
 .stopsense-login .inp input {
@@ -805,11 +671,12 @@
 }
 
 .stopsense-login .otp-countdown-text {
-  font-family: "DM Mono", monospace;
-  font-size: 10px;
-  font-weight: 600;
+  font-family: "Figtree", system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--coral);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.02em;
 }
 
 .stopsense-login .inp.otp-inp input {
@@ -820,10 +687,11 @@
 }
 
 .stopsense-login .inp.otp-inp input:not(:placeholder-shown) {
-  font-family: "DM Mono", monospace;
+  font-family: "Figtree", system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  font-size: 15px;
+  letter-spacing: 0.18em;
+  font-size: 16px;
 }
 
 .stopsense-login .inp.otp-inp input::placeholder {
@@ -885,9 +753,8 @@
 .stopsense-login .otp-notice-msg {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .stopsense-login .otp-paste-chip {
@@ -910,8 +777,15 @@
 }
 
 @keyframes ss-otp-pop {
-  0% { opacity: 0; transform: translateY(-4px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Login method toggle and tab selector */
@@ -993,9 +867,17 @@
 }
 
 @keyframes ss-shake {
-  25% { transform: translateX(-7px); }
-  50% { transform: translateX(7px); }
-  75% { transform: translateX(-4px); }
+  25% {
+    transform: translateX(-7px);
+  }
+
+  50% {
+    transform: translateX(7px);
+  }
+
+  75% {
+    transform: translateX(-4px);
+  }
 }
 
 .stopsense-login .name {
@@ -1011,7 +893,7 @@
   opacity: 1;
 }
 
-.stopsense-login .name > div {
+.stopsense-login .name>div {
   overflow: hidden;
 }
 
@@ -1020,12 +902,175 @@
   padding-bottom: 2px;
 }
 
-.stopsense-login .barcode {
-  height: 18px;
-  margin-top: 7px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 11px, var(--ink) 11px 14px, transparent 14px 16px);
-  opacity: .75;
+/* Real Scannable Barcode Strip */
+.stopsense-login .barcode-scan-strip {
+  width: 100%;
+  margin-top: 8px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 0;
+  background: #FFFFFF;
+  display: block;
+  cursor: pointer;
+  opacity: 0.92;
+  transition: opacity 0.18s ease, transform 0.16s ease;
+}
+
+.stopsense-login .barcode-scan-strip:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.stopsense-login .barcode-scan-strip:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+
+.stopsense-login .barcode-1d-svg {
+  width: 100%;
+  height: 24px;
+  display: block;
+}
+
+/* Scan Support Modal (Portaled to document.body) */
+.anystop-scan-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 11, 32, 0.62);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.anystop-scan-modal {
+  width: 100%;
+  max-width: 360px;
+  background: #FFFFFF;
+  color: #1F1A3F;
+  border-radius: 20px;
+  border: 1px solid rgba(31, 26, 63, 0.12);
+  box-shadow: 0 24px 60px rgba(10, 6, 30, 0.35);
+  padding: 20px;
+}
+
+[data-theme="dark"] .anystop-scan-modal {
+  background: #211C40;
+  color: #F6F1FF;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.anystop-scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.anystop-scan-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #FF5A4E;
+}
+
+.anystop-scan-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(107, 101, 133, 0.25);
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.anystop-scan-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6B6585;
+}
+
+[data-theme="dark"] .anystop-scan-sub {
+  color: #B4ADC9;
+}
+
+.anystop-scan-qr-large {
+  width: 184px;
+  height: 184px;
+  margin: 0 auto 16px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid rgba(31, 26, 63, 0.12);
+}
+
+.anystop-scan-qr-large svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.anystop-scan-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.anystop-scan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #FFF7F0;
+  border: 1px solid #EBDDD0;
+}
+
+[data-theme="dark"] .anystop-scan-row {
+  background: #171330;
+  border-color: #342E5A;
+}
+
+.anystop-scan-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anystop-scan-link:hover {
+  color: #FF5A4E;
+}
+
+.anystop-scan-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 90, 78, 0.25);
+  background: rgba(255, 90, 78, 0.1);
+  color: #E8433A;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .stopsense-login .stub {
@@ -1037,7 +1082,7 @@
   justify-content: center;
   gap: 7px;
   transform-origin: 0 0;
-  transition: transform .9s cubic-bezier(.5,0,.8,.4), opacity .9s;
+  transition: transform .9s cubic-bezier(.5, 0, .8, .4), opacity .9s;
 }
 
 .stopsense-login .go {
@@ -1067,13 +1112,17 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.4) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .4) 50%, transparent 70%);
   transform: translateX(-120%);
   animation: ss-shine 3.4s 1.2s infinite;
 }
 
 @keyframes ss-shine {
-  40%, 100% { transform: translateX(120%); }
+
+  40%,
+  100% {
+    transform: translateX(120%);
+  }
 }
 
 .stopsense-login .divider-or {
@@ -1199,7 +1248,9 @@
 }
 
 @keyframes ss-draw {
-  to { stroke-dashoffset: 0; }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .stopsense-login .ok h2 {
@@ -1237,7 +1288,7 @@
   bottom: 0;
   height: 64px;
   background: #17132E;
-  border-top: 3px solid rgba(255,255,255,.7);
+  border-top: 3px solid rgba(255, 255, 255, .7);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 10;
 }
@@ -1254,7 +1305,9 @@
 }
 
 @keyframes ss-dash {
-  to { background-position: -66px 0; }
+  to {
+    background-position: -66px 0;
+  }
 }
 
 .stopsense-login .bus {
@@ -1276,11 +1329,19 @@
 }
 
 @keyframes ss-bus-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.5px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-1.5px);
+  }
 }
 
 @media(prefers-reduced-motion: reduce) {
+
   .stopsense-login *,
   .stopsense-login *:before,
   .stopsense-login *:after {
@@ -1288,9 +1349,15 @@
     transition-duration: .01ms !important;
     transition-delay: 0s !important;
   }
-  .stopsense-login .ticket {
+
+  .stopsense-login .ticket.ticket-front {
     opacity: 1;
   }
+
+  .stopsense-login .ticket.ticket-back {
+    opacity: 0;
+  }
+
   .stopsense-login .ok circle,
   .stopsense-login .ok path {
     stroke-dashoffset: 0;
@@ -1320,8 +1387,15 @@
 }
 
 @keyframes ss-error-pop {
-  0% { opacity: 0; transform: translateY(-4px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Supabase connection status pill */
@@ -1337,7 +1411,7 @@
   border: 1px solid var(--line);
   background: var(--paper);
   color: var(--muted);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .stopsense-login .supabase-status-pill .status-dot {
@@ -1682,12 +1756,23 @@
 }
 
 @keyframes ss-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes ss-scale-up {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
-}
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
 
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

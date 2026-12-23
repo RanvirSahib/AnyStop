@@ -1,10 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sun, Moon, ArrowLeft } from 'lucide-react';
+import { Sun, Moon, ArrowLeft, Bus, Zap, MapPin, ShieldCheck, Building2, Users, Globe, Camera, Trash2, Check, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { AnyStopLogo } from '../components/AnyStopLogo';
-import { ALL_PUNJAB_LOCATIONS } from '../data/transitData';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { StopSelectMenu } from '../components/StopSelectMenu';
+import { useLanguage } from '../context/LanguageContext';
+import { AppLang, TRANSLATIONS } from '../i18n/translations';
+import { STOPS } from '../data/transitData';
+import { PRESET_AVATARS } from '../data/presetAvatars';
+import { isValidLocation, areLocationsSame } from '../utils/transitEngine';
 import './ProfilePage.css';
 
 const GRADIENTS = [
@@ -14,12 +20,6 @@ const GRADIENTS = [
   'linear-gradient(135deg,#6E64E6,#B8338A)',
   'linear-gradient(135deg,#12B5A6,#6E64E6)'
 ];
-
-const STATS_TYPE_LABELS: Record<string, string> = {
-  any: 'Any',
-  E: 'Express',
-  L: 'All-stop'
-};
 
 const DEFAULT_ROUTES: [string, string][] = [
   ['Chandigarh ISBT 43', 'Ludhiana Bus Stand'],
@@ -39,8 +39,13 @@ interface ProfilePrefs {
 
 export const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
-  const { currentUser, updateUser, uploadAvatarImage, logout, isAuthenticated, isLoadingAuth } = useAuth();
+  const { currentUser, updateUser, uploadAvatarImage, removeAvatarImage, logout, isAuthenticated, isLoadingAuth } = useAuth();
   const { darkMode, toggleDarkMode } = useTheme();
+  const { lang, setLang, t } = useLanguage();
+
+  useEffect(() => {
+    document.title = t('title.profile');
+  }, [t]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -83,7 +88,6 @@ export const ProfilePage: React.FC = () => {
   const [fullName, setFullName] = useState(currentUser?.name || '');
   const [email, setEmail] = useState(currentUser?.phoneOrEmail?.includes('@') ? currentUser.phoneOrEmail : '');
   const [phone, setPhone] = useState(!currentUser?.phoneOrEmail?.includes('@') ? currentUser?.phoneOrEmail || '' : '');
-  const [homeStop, setHomeStop] = useState(currentUser?.homeStop || 'Chandigarh ISBT 43');
 
   // Add route form fields
   const [routeFrom, setRouteFrom] = useState('');
@@ -110,7 +114,6 @@ export const ProfilePage: React.FC = () => {
   useEffect(() => {
     if (currentUser) {
       if (currentUser.name) setFullName(currentUser.name);
-      if (currentUser.homeStop) setHomeStop(currentUser.homeStop);
       if (currentUser.phoneOrEmail?.includes('@')) {
         setEmail(currentUser.phoneOrEmail);
       } else if (currentUser.phoneOrEmail) {
@@ -135,11 +138,12 @@ export const ProfilePage: React.FC = () => {
     }
   }, [isLoadingAuth, isAuthenticated, navigate]);
 
-  // Cycle avatar gradient
-  const handleCycleAvatar = () => {
-    const nextIdx = (prefs.gradientIndex + 1) % GRADIENTS.length;
-    setPrefs((prev) => ({ ...prev, gradientIndex: nextIdx }));
-    showToast('Avatar style changed');
+  const handleOpenAvatarPicker = () => {
+    setActiveTab(2);
+    if (!currentUser?.avatarUrl) {
+      const nextIdx = (prefs.gradientIndex + 1) % GRADIENTS.length;
+      setPrefs((prev) => ({ ...prev, gradientIndex: nextIdx }));
+    }
   };
 
   // Add custom photo upload
@@ -202,12 +206,17 @@ export const ProfilePage: React.FC = () => {
     const b = routeTo.trim();
 
     if (!a || !b) {
-      setRouteError('Enter both starting and destination stops.');
+      setRouteError('Pick both a starting and destination city or stop.');
       return;
     }
 
-    if (a.toLowerCase() === b.toLowerCase()) {
-      setRouteError('Choose two different stops.');
+    if (!isValidLocation(a, STOPS) || !isValidLocation(b, STOPS)) {
+      setRouteError('Pick a city or stop from the list for both boxes.');
+      return;
+    }
+
+    if (areLocationsSame(a, b)) {
+      setRouteError('Choose two different cities or stops.');
       return;
     }
 
@@ -231,7 +240,6 @@ export const ProfilePage: React.FC = () => {
     const n = fullName.trim();
     const e = email.trim();
     const p = phone.replace(/[\s-]/g, '');
-    const h = homeStop.trim();
 
     const errors: string[] = [];
     if (n.length < 2) errors.push('Enter your name.');
@@ -246,7 +254,6 @@ export const ProfilePage: React.FC = () => {
     setAccountError('');
     await updateUser({
       name: n,
-      homeStop: h || 'Chandigarh ISBT 43',
       phoneOrEmail: e || p || currentUser?.phoneOrEmail
     });
 
@@ -276,7 +283,6 @@ export const ProfilePage: React.FC = () => {
   }
 
   const initial = (fullName || currentUser?.name || 'Traveller').trim()[0]?.toUpperCase() || 'T';
-  const cleanHomeStop = (homeStop || currentUser?.homeStop || '—').split(' (')[0].replace(' Bus Stand', '').replace(' Central', '');
   const activeGradient = GRADIENTS[prefs.gradientIndex % GRADIENTS.length];
 
   return (
@@ -290,10 +296,11 @@ export const ProfilePage: React.FC = () => {
               onClick={() => navigate('/buses')}
               title="Go to AnyStop Bus Finder"
             >
-              <AnyStopLogo variant="navbar" animated={true} height="32px" />
+              <AnyStopLogo variant="navbar" animated={true} className="profile-brand-logo" />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <LanguageSwitcher variant="dark" />
               <button
                 type="button"
                 onClick={toggleDarkMode}
@@ -311,7 +318,7 @@ export const ProfilePage: React.FC = () => {
                 title="Return to Bus Search"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Find a bus</span>
+                <span>{t('nav.findBus')}</span>
               </button>
             </div>
           </div>
@@ -320,20 +327,23 @@ export const ProfilePage: React.FC = () => {
             <button
               className="av"
               id="av"
-              onClick={handleCycleAvatar}
+              onClick={handleOpenAvatarPicker}
               onContextMenu={(e) => {
                 e.preventDefault();
                 fileInputRef.current?.click();
               }}
               style={{ ['--g' as any]: activeGradient }}
-              aria-label="Change avatar color or picture"
-              title="Click to change avatar gradient color, right-click to upload photo"
+              aria-label="Choose avatar or upload photo"
+              title="Click to pick an avatar or upload a photo"
             >
               {currentUser?.avatarUrl ? (
                 <img src={currentUser.avatarUrl} alt={fullName || 'User'} />
               ) : (
                 <span id="ini">{initial}</span>
               )}
+              <span className="av-edit-badge" aria-hidden="true">
+                <Camera className="w-3.5 h-3.5" strokeWidth={2.4} />
+              </span>
             </button>
 
             <input
@@ -345,9 +355,8 @@ export const ProfilePage: React.FC = () => {
             />
 
             <div>
-              <h1 id="nm">{fullName || currentUser?.name || 'Traveller'}</h1>
-              <p id="em">{email || phone || currentUser?.phoneOrEmail || 'Add your email in Account'}</p>
-              <span className="tag">ANYSTOP MEMBER</span>
+              <h1 id="nm">{currentUser?.isGuest ? t('nav.guest') : fullName || currentUser?.name || t('nav.traveller')}</h1>
+              <p id="em">{email || phone || currentUser?.phoneOrEmail || t('profile.addEmailHint')}</p>
             </div>
           </div>
         </div>
@@ -359,15 +368,17 @@ export const ProfilePage: React.FC = () => {
         <div className="stats">
           <div className="st">
             <b id="s1">{prefs.routes.length}</b>
-            <span>Saved routes</span>
+            <span>{t('profile.savedRoutesStat')}</span>
           </div>
           <div className="st">
-            <b id="s2">{STATS_TYPE_LABELS[prefs.type] || 'Any'}</b>
-            <span>Bus type</span>
-          </div>
-          <div className="st">
-            <b id="s3">{cleanHomeStop || '—'}</b>
-            <span>Home stop</span>
+            <b id="s2">
+              {prefs.type === 'E'
+                ? t('profile.choiceFast')
+                : prefs.type === 'L'
+                  ? t('profile.choiceLocal')
+                  : t('profile.typeAny')}
+            </b>
+            <span>{t('profile.busTypeStat')}</span>
           </div>
         </div>
 
@@ -383,29 +394,29 @@ export const ProfilePage: React.FC = () => {
             aria-selected={activeTab === 0}
             onClick={() => setActiveTab(0)}
           >
-            Routes
+            {t('profile.tabRoutes')}
           </button>
           <button
             role="tab"
             aria-selected={activeTab === 1}
             onClick={() => setActiveTab(1)}
           >
-            Preferences
+            {t('profile.tabPrefs')}
           </button>
           <button
             role="tab"
             aria-selected={activeTab === 2}
             onClick={() => setActiveTab(2)}
           >
-            Account
+            {t('profile.tabAccount')}
           </button>
         </div>
 
         {/* Tab 0: Saved Routes */}
         <section className={`panel ${activeTab === 0 ? 'on' : ''}`} id="p0">
           <div className="card">
-            <h2>Saved routes</h2>
-            <p className="sub">Your regular trips, one tap away.</p>
+            <h2>{t('profile.savedRoutesTitle')}</h2>
+            <p className="sub">{t('profile.savedRoutesSub')}</p>
             <div id="rl">
               {prefs.routes.length > 0 ? (
                 prefs.routes.map((r, i) => (
@@ -423,12 +434,13 @@ export const ProfilePage: React.FC = () => {
                       className="mini"
                       onClick={() => handleFindBusesForRoute(r[0], r[1])}
                     >
-                      Find buses
+                      {t('profile.findBusesBtn')}
                     </button>
                     <button
                       type="button"
                       className="x"
-                      aria-label="Remove route"
+                      aria-label={t('profile.removeRouteBtn')}
+                      title={t('profile.removeRouteBtn')}
                       onClick={() => handleRemoveRoute(i)}
                     >
                       ✕
@@ -436,42 +448,42 @@ export const ProfilePage: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <div className="empty">No saved routes yet. Add your first one below.</div>
+                <div className="empty">{t('profile.noSavedRoutes')}</div>
               )}
             </div>
           </div>
 
-          <div className="card">
-            <h2>Add a route</h2>
+          <div className="card add-route-card">
+            <h2>{t('profile.addRouteTitle')}</h2>
             <div className="two">
-              <label className="f">
-                <span>FROM</span>
-                <input
-                  className="inp"
-                  id="rf"
-                  list="sl"
-                  placeholder="Type a stop"
-                  value={routeFrom}
-                  onChange={(e) => setRouteFrom(e.target.value)}
-                  autoComplete="off"
-                />
-              </label>
-              <label className="f">
-                <span>TO</span>
-                <input
-                  className="inp"
-                  id="rtt"
-                  list="sl"
-                  placeholder="Type a stop"
-                  value={routeTo}
-                  onChange={(e) => setRouteTo(e.target.value)}
-                  autoComplete="off"
-                />
-              </label>
+              <StopSelectMenu
+                id="rf"
+                label={t('profile.fromUpper')}
+                value={routeFrom}
+                stops={STOPS}
+                placeholder={t('search.exFrom')}
+                otherValue={routeTo}
+                onChange={(val) => {
+                  setRouteFrom(val);
+                  if (routeError) setRouteError('');
+                }}
+              />
+              <StopSelectMenu
+                id="rtt"
+                label={t('profile.toUpper')}
+                value={routeTo}
+                stops={STOPS}
+                placeholder={t('search.exTo')}
+                otherValue={routeFrom}
+                onChange={(val) => {
+                  setRouteTo(val);
+                  if (routeError) setRouteError('');
+                }}
+              />
             </div>
             {routeError && <div className="err" role="alert">{routeError}</div>}
             <button className="btn" type="button" onClick={handleAddRoute}>
-              Save route
+              {t('profile.saveRouteBtn')}
             </button>
           </div>
         </section>
@@ -479,127 +491,132 @@ export const ProfilePage: React.FC = () => {
         {/* Tab 1: Preferences */}
         <section className={`panel ${activeTab === 1 ? 'on' : ''}`} id="p1">
           <div className="card">
-            <h2>Bus preferences</h2>
+            <h2>{t('profile.busChoicesTitle')}</h2>
 
-            <p className="lbl">Preferred bus type</p>
+            <p className="lbl">{t('profile.whichBusesLabel')}</p>
             <div className="pills" id="pt">
               {[
-                ['any', 'Any'],
-                ['E', '⚡ Express'],
-                ['L', '🐢 All-stop']
-              ].map(([k, v]) => (
+                { key: 'any', label: t('profile.choiceAnyBus'), icon: Bus },
+                { key: 'E', label: t('profile.choiceFast'), icon: Zap },
+                { key: 'L', label: t('profile.choiceLocal'), icon: MapPin }
+              ].map(({ key, label, icon: Icon }) => (
                 <button
-                  key={k}
+                  key={key}
                   type="button"
                   className="pill"
-                  aria-pressed={prefs.type === k}
+                  aria-pressed={prefs.type === key}
                   onClick={() => {
-                    setPrefs((prev) => ({ ...prev, type: k as any }));
-                    showToast('Preference saved');
+                    setPrefs((prev) => ({ ...prev, type: key as 'any' | 'E' | 'L' }));
+                    showToast(t('profile.savedShortToast'));
                   }}
                 >
-                  {v}
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
                 </button>
               ))}
             </div>
 
-            <p className="lbl">Run by</p>
+            <p className="lbl">{t('profile.showByLabel')}</p>
             <div className="pills" id="po">
               {[
-                ['any', 'Any'],
-                ['G', '🏛 Government'],
-                ['P', 'Private']
-              ].map(([k, v]) => (
+                { key: 'any', label: t('profile.ownerAny'), icon: Users },
+                { key: 'G', label: t('profile.ownerGov'), icon: ShieldCheck },
+                { key: 'P', label: t('profile.ownerPvt'), icon: Building2 }
+              ].map(({ key, label, icon: Icon }) => (
                 <button
-                  key={k}
+                  key={key}
                   type="button"
                   className="pill"
-                  aria-pressed={prefs.own === k}
+                  aria-pressed={prefs.own === key}
                   onClick={() => {
-                    setPrefs((prev) => ({ ...prev, own: k as any }));
-                    showToast('Preference saved');
+                    setPrefs((prev) => ({ ...prev, own: key as 'any' | 'G' | 'P' }));
+                    showToast(t('profile.savedShortToast'));
                   }}
                 >
-                  {v}
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
                 </button>
               ))}
             </div>
 
-            <p className="lbl">Language</p>
+            <p className="lbl">{t('profile.appLangLabel')}</p>
             <div className="pills" id="pl">
               {[
-                ['en', 'English'],
-                ['pa', 'ਪੰਜਾਬੀ'],
-                ['hi', 'हिन्दी']
-              ].map(([k, v]) => (
+                { key: 'en', label: 'English' },
+                { key: 'pa', label: 'ਪੰਜਾਬੀ' },
+                { key: 'hi', label: 'हिन्दी' }
+              ].map(({ key, label }) => (
                 <button
-                  key={k}
+                  key={key}
                   type="button"
                   className="pill"
-                  aria-pressed={prefs.lang === k}
+                  aria-pressed={lang === key}
                   onClick={() => {
-                    setPrefs((prev) => ({ ...prev, lang: k as any }));
-                    showToast('Language preference saved');
+                    const next = key as AppLang;
+                    setLang(next);
+                    setPrefs((prev) => ({ ...prev, lang: next }));
+                    showToast(TRANSLATIONS[next]['profile.langSavedToast']);
                   }}
                 >
-                  {v}
+                  <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className="card">
-            <h2>Alerts and display</h2>
+            <h2>{t('profile.alertsTitle')}</h2>
             <div className="tg">
               <div>
-                <b>Peak-hour alerts</b>
-                <small>Heads-up on busy days like Fridays</small>
+                <b>{t('profile.liveAlertsTitle')}</b>
+                <small>{t('profile.liveAlertsSub')}</small>
               </div>
               <button
                 type="button"
                 className="sw"
                 role="switch"
                 aria-checked={prefs.alerts}
-                aria-label="Peak-hour alerts"
+                aria-label={t('profile.liveAlertsTitle')}
                 onClick={() => {
                   setPrefs((prev) => ({ ...prev, alerts: !prev.alerts }));
-                  showToast(!prefs.alerts ? 'Alerts turned on' : 'Alerts turned off');
+                  showToast(!prefs.alerts ? t('profile.alertsOnToast') : t('profile.alertsOffToast'));
                 }}
               />
             </div>
 
             <div className="tg">
               <div>
-                <b>Show fare estimates</b>
-                <small>Keep cash ready before you board</small>
+                <b>{t('profile.fareTitle')}</b>
+                <small>{t('profile.fareSub')}</small>
               </div>
               <button
                 type="button"
                 className="sw"
                 role="switch"
                 aria-checked={prefs.fares}
-                aria-label="Show fare estimates"
+                aria-label={t('profile.fareTitle')}
                 onClick={() => {
                   setPrefs((prev) => ({ ...prev, fares: !prev.fares }));
-                  showToast(!prefs.fares ? 'Fare estimates on' : 'Fare estimates off');
+                  showToast(!prefs.fares ? t('profile.fareOnToast') : t('profile.fareOffToast'));
                 }}
               />
             </div>
 
             <div className="tg">
               <div>
-                <b>Online booking links</b>
-                <small>Show Book online where possible</small>
+                <b>{t('profile.onlineTitle')}</b>
+                <small>{t('profile.onlineSub')}</small>
               </div>
               <button
                 type="button"
                 className="sw"
                 role="switch"
                 aria-checked={prefs.book}
-                aria-label="Online booking links"
+                aria-label={t('profile.onlineTitle')}
                 onClick={() => {
                   setPrefs((prev) => ({ ...prev, book: !prev.book }));
-                  showToast(!prefs.book ? 'Booking links on' : 'Booking links off');
+                  showToast(!prefs.book ? t('profile.onlineOnToast') : t('profile.onlineOffToast'));
                 }}
               />
             </div>
@@ -608,11 +625,98 @@ export const ProfilePage: React.FC = () => {
 
         {/* Tab 2: Account Details */}
         <section className={`panel ${activeTab === 2 ? 'on' : ''}`} id="p2">
+          <div className="card profile-photo-card">
+            <div className="profile-photo-head">
+              <div
+                className="profile-photo-preview"
+                style={!currentUser?.avatarUrl ? { background: activeGradient } : undefined}
+                onClick={() => fileInputRef.current?.click()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                title="Click to upload profile picture"
+              >
+                {currentUser?.avatarUrl ? (
+                  <img src={currentUser.avatarUrl} alt={fullName || 'Profile picture'} />
+                ) : (
+                  <span>{initial}</span>
+                )}
+              </div>
+
+              <div className="profile-photo-info">
+                <h2>{t('profile.picTitle')}</h2>
+                <p className="sub">{t('profile.picSub')}</p>
+                <div className="profile-photo-actions">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="photo-btn primary"
+                  >
+                    <Camera className="w-4 h-4 shrink-0" />
+                    <span>{t('profile.uploadPhotoBtn')}</span>
+                  </button>
+                  {currentUser?.avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await removeAvatarImage();
+                        showToast(t('profile.photoRemovedToast'));
+                      }}
+                      className="photo-btn danger"
+                    >
+                      <Trash2 className="w-4 h-4 shrink-0" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="avatar-presets-wrap">
+              <div className="avatar-presets-title">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--coral)]" />
+                <span>Or pick an avatar</span>
+              </div>
+              <div className="avatar-presets-grid" role="list" aria-label="Preset Gen-Z avatars">
+                {PRESET_AVATARS.map((preset) => {
+                  const isActive = currentUser?.avatarUrl === preset.dataUrl;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={async () => {
+                        await uploadAvatarImage(preset.dataUrl);
+                        showToast(`${preset.label} avatar saved ✓`);
+                      }}
+                      className={`avatar-preset-item ${isActive ? 'active' : ''}`}
+                      title={`${preset.label} (${preset.category})`}
+                      aria-label={`Select ${preset.label} avatar`}
+                      aria-pressed={isActive}
+                    >
+                      <img src={preset.dataUrl} alt={preset.label} />
+                      {isActive && (
+                        <span className="avatar-preset-check" aria-hidden="true">
+                          <Check className="w-3 h-3" strokeWidth={3} />
+                        </span>
+                      )}
+                      <span className="avatar-preset-label">{preset.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
           <div className="card">
-            <h2>Your details</h2>
+            <h2>{t('profile.detailsTitle')}</h2>
 
             <label className="f">
-              <span>FULL NAME</span>
+              <span>{t('profile.fullNameUpper')}</span>
               <input
                 className="inp"
                 id="an"
@@ -625,7 +729,7 @@ export const ProfilePage: React.FC = () => {
             </label>
 
             <label className="f">
-              <span>EMAIL</span>
+              <span>{t('profile.emailUpper')}</span>
               <input
                 className="inp"
                 id="ae"
@@ -639,7 +743,7 @@ export const ProfilePage: React.FC = () => {
             </label>
 
             <label className="f">
-              <span>PHONE</span>
+              <span>{t('profile.phoneUpper')}</span>
               <input
                 className="inp"
                 id="ap"
@@ -652,70 +756,36 @@ export const ProfilePage: React.FC = () => {
               />
             </label>
 
-            <label className="f">
-              <span>HOME STOP</span>
-              <input
-                className="inp"
-                id="ah"
-                list="sl"
-                value={homeStop}
-                onChange={(e) => setHomeStop(e.target.value)}
-                placeholder="Where you usually start"
-                autoComplete="off"
-                maxLength={80}
-              />
-            </label>
-
-            <div className="mt-3 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="text-xs font-semibold text-[var(--coral)] underline hover:opacity-80 cursor-pointer"
-              >
-                Upload custom profile photo
-              </button>
-              {currentUser?.avatarUrl && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await updateUser({ avatarUrl: undefined });
-                    showToast('Custom photo removed');
-                  }}
-                  className="text-xs font-semibold text-red-500 hover:opacity-80 cursor-pointer"
-                >
-                  Reset to color avatar
-                </button>
-              )}
-            </div>
-
             {accountError && <div className="err" role="alert">{accountError}</div>}
 
             <button className="btn" type="button" onClick={handleSaveAccount}>
-              Save changes
+              {t('profile.saveDetailsBtn')}
             </button>
           </div>
 
           <button className="btn out" type="button" onClick={handleLogout}>
-            Log out
+            {t('profile.signOutBtn')}
           </button>
         </section>
 
-        {/* Global Stops Datalist for Autocomplete */}
-        <datalist id="sl">
-          {ALL_PUNJAB_LOCATIONS.map((stop) => (
-            <option key={stop} value={stop} />
-          ))}
-        </datalist>
-
         <p className="note">
-          Your commuter details, preferences, and saved routes are safely synchronized with your AnyStop account.
+          {t('profile.syncFooter')}{' '}
+          <button
+            type="button"
+            onClick={() => navigate('/privacy')}
+            style={{ background: 'transparent', border: 'none', color: 'var(--coral)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', padding: 0, font: 'inherit' }}
+          >
+            {t('nav.privacy')}
+          </button>
         </p>
       </main>
 
       {/* Floating Animated Toast */}
-      <div className={`toast ${toastMessage ? 'on' : ''}`} role="status">
-        {toastMessage}
-      </div>
+      {toastMessage ? (
+        <div className="toast on" role="status">
+          {toastMessage}
+        </div>
+      ) : null}
     </div>
   );
 };

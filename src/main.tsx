@@ -9,7 +9,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Register Service Worker for PWA & offline support
+// Register Service Worker for PWA install support
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

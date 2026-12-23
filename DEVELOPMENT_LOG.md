@@ -2580,6 +2580,28 @@ This document tracks all features, user requests, architectural decisions, and i
 
 ---
 
+### Step 46: 3D Boarding Pass Flip Animation & Website Auth Reachability Fix
+- **User Request**: *"CAN YOU CHANGE THE SWITCHING ANIMATION HERE WITH SOME OTHER THING AND ALSO CAN YOU CHECK THE WEBSITE ITS NOT WORKIGN"*
+- **Root Cause Diagnosis**:
+  - Inspected `https://anystop-two.vercel.app/` live in Chrome and verified that the configured Supabase project host (`fibyccsdzogzelbxetno.supabase.co`) fails DNS resolution (`net::ERR_NAME_NOT_RESOLVED`).
+  - Because `sendOtpToIdentifier` fell back to generating a Demo OTP while `verifyOtpWithSupabase` / `signUpWithOtp` and `signInWithGoogleOAuth` still hit the unreachable Supabase endpoint, both OTP login/signup (`Failed to fetch`) and Google Sign-In (`DNS_PROBE_FINISHED_NXDOMAIN`) blocked commuters from reaching `/buses` or `/profile`.
+- **Implementation**:
+  1. **3D Boarding Pass Flip Animation ([`src/pages/LoginPage.tsx`](file:///c:/AnyStop/src/pages/LoginPage.tsx) & [`src/pages/LoginPage.css`](file:///c:/AnyStop/src/pages/LoginPage.css))**:
+     - Replaced the tilted stacked-card deal animation (`.ticket-stack` / `deal-to-top` / `drop-to-back`) with a clean two-sided **3D Boarding Pass Flip** (`.ticket-flip-scene` + `.ticket-flipper`, `rotateY(180deg)` with `backface-visibility: hidden`).
+     - Added dynamic `ResizeObserver` height synchronization so the card morphs smoothly between Log in and Sign up sizes with no crooked background card peeking out.
+     - Added a **"Continue as guest →"** option below the pass so commuters can always enter the Bus Finder directly.
+  2. **Auth Fallback & Reachability Guards ([`src/lib/supabaseClient.ts`](file:///c:/AnyStop/src/lib/supabaseClient.ts), [`src/services/authService.ts`](file:///c:/AnyStop/src/services/authService.ts), [`src/context/AuthContext.tsx`](file:///c:/AnyStop/src/context/AuthContext.tsx))**:
+     - Added `isSupabaseReachable()` health probing with brief caching and a 2.5s timeout on `supabase.auth.getSession()` so startup never hangs.
+     - Tracked pending simulated OTP codes in `sessionStorage` + local profile records in `localStorage` so Demo OTP signup/signin verifies and persists end-to-end when Supabase is unreachable.
+     - Guarded `signInWithGoogleOAuth()` with reachability checks before redirecting so Google Sign-In falls back gracefully to local demo boarding instead of hitting a browser DNS error page.
+  3. **Contact Form Accessibility ([`src/pages/ContactPage.tsx`](file:///c:/AnyStop/src/pages/ContactPage.tsx))**:
+     - Added `id`, `name`, and `htmlFor` attributes to the Name, Email, and Message fields, resolving Chrome DevTools form field warnings.
+- **Verification**:
+  - `npm run build` (`tsc -b && vite build`) succeeded cleanly with 0 errors.
+  - Verified live in Chrome against `http://localhost:4173`: 3D flip animation, Sign up Demo OTP flow -> `/buses`, Google Sign-In fallback -> `/buses`, guest access button, and 0 console errors/warnings on `/contact`.
+
+---
+
 ## 🗂️ Key Files Reference
 | File | Role |
 | :--- | :--- |

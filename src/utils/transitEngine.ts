@@ -1,5 +1,65 @@
 import { BusService, ComputedTrip, FilterState } from '../types/transit';
-import { OWN } from '../data/transitData';
+import { OWN, STOPS, CITY_STOP_GROUPS, CityStopGroup } from '../data/transitData';
+
+/**
+ * Look up a city group by exact name (or "<City> (All Stands)").
+ */
+export function findCityGroup(location: string): CityStopGroup | undefined {
+  const cleaned = (location || '')
+    .trim()
+    .replace(/\s*\(all stands\)$/i, '')
+    .toLowerCase();
+  if (!cleaned) return undefined;
+  return CITY_STOP_GROUPS.find((g) => g.city.toLowerCase() === cleaned);
+}
+
+/**
+ * Expand a selected stop or city name into all matching concrete bus stands.
+ */
+export function resolveStopsForLocation(
+  location: string,
+  validStops: string[] = STOPS
+): string[] {
+  const trimmed = (location || '').trim();
+  if (!trimmed) return [];
+
+  if (validStops.includes(trimmed)) {
+    return [trimmed];
+  }
+
+  const cityGroup = findCityGroup(trimmed);
+  if (cityGroup) {
+    return cityGroup.stops;
+  }
+
+  const lower = trimmed.toLowerCase();
+  const caseMatch = validStops.find((s) => s.toLowerCase() === lower);
+  return caseMatch ? [caseMatch] : [];
+}
+
+/**
+ * Check whether an input string represents a known stand or city group.
+ */
+export function isValidLocation(
+  location: string,
+  validStops: string[] = STOPS
+): boolean {
+  return resolveStopsForLocation(location, validStops).length > 0;
+}
+
+/**
+ * Determine whether two origin/destination selections point to the same place.
+ */
+export function areLocationsSame(a: string, b: string): boolean {
+  const trimmedA = (a || '').trim().toLowerCase();
+  const trimmedB = (b || '').trim().toLowerCase();
+  if (!trimmedA || !trimmedB) return false;
+  if (trimmedA === trimmedB) return true;
+
+  const stopsA = resolveStopsForLocation(a);
+  const stopsB = resolveStopsForLocation(b);
+  return stopsA.length === 1 && stopsB.length === 1 && stopsA[0] === stopsB[0];
+}
 
 /**
  * Format minutes from midnight (0..1439) into 12-hour "hh:mm AM/PM" string
@@ -51,29 +111,39 @@ export function getTodayDateString(): string {
 /**
  * Format a YYYY-MM-DD date into friendly text like "Today • Sun, 25 Oct" or "Sun, 25 Oct 2026"
  */
-export function formatJourneyDate(dateStr: string): string {
-  if (!dateStr || typeof dateStr !== 'string') return 'Today';
+export function formatJourneyDate(
+  dateStr: string,
+  lang: 'en' | 'pa' | 'hi' = 'en',
+  todayLabel = 'Today',
+  tomorrowLabel = 'Tomorrow'
+): string {
+  if (!dateStr || typeof dateStr !== 'string') return todayLabel;
   const today = getTodayDateString();
   const parts = dateStr.trim().split('-');
   if (parts.length !== 3) return dateStr;
-  
+
   const y = Number(parts[0]);
   const m = Number(parts[1]);
   const dayVal = Number(parts[2]);
   if (isNaN(y) || isNaN(m) || isNaN(dayVal) || y < 2000 || y > 2100 || m < 1 || m > 12 || dayVal < 1 || dayVal > 31) {
-    return 'Today';
+    return todayLabel;
   }
 
   const d = new Date(y, m - 1, dayVal);
-  if (isNaN(d.getTime())) return 'Today';
+  if (isNaN(d.getTime())) return todayLabel;
 
-  const dayName = d.toLocaleDateString('en-IN', { weekday: 'short' });
+  const localeTag = lang === 'pa' ? 'pa-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
+  const paWeekdays = ['ਐਤ', 'ਸੋਮ', 'ਮੰਗਲ', 'ਬੁੱਧ', 'ਵੀਰ', 'ਸ਼ੁੱਕਰ', 'ਸ਼ਨੀ'];
+  const paMonths = ['ਜਨ', 'ਫ਼ਰ', 'ਮਾਰਚ', 'ਅਪ੍ਰੈਲ', 'ਮਈ', 'ਜੂਨ', 'ਜੁਲਾਈ', 'ਅਗ', 'ਸਤੰ', 'ਅਕਤੂ', 'ਨਵੰ', 'ਦਸੰ'];
+  const dayName =
+    lang === 'pa' ? paWeekdays[d.getDay()] : d.toLocaleDateString(localeTag, { weekday: 'short' });
   const dayNum = d.getDate();
-  const monthName = d.toLocaleDateString('en-IN', { month: 'short' });
+  const monthName =
+    lang === 'pa' ? paMonths[d.getMonth()] : d.toLocaleDateString(localeTag, { month: 'short' });
   const year = d.getFullYear();
 
   if (dateStr === today) {
-    return `Today • ${dayName}, ${dayNum} ${monthName}`;
+    return `${todayLabel} • ${dayName}, ${dayNum} ${monthName}`;
   }
 
   // Check tomorrow
@@ -85,7 +155,7 @@ export function formatJourneyDate(dateStr: string): string {
   const tomorrowStr = `${tomYear}-${tomMonth}-${tomDay}`;
 
   if (dateStr === tomorrowStr) {
-    return `Tomorrow • ${dayName}, ${dayNum} ${monthName}`;
+    return `${tomorrowLabel} • ${dayName}, ${dayNum} ${monthName}`;
   }
 
   return `${dayName}, ${dayNum} ${monthName} ${year}`;
@@ -164,7 +234,10 @@ export function getMatchingTrips(
   const ownerFilter = filters?.ownerFilter || 'any';
   const acFilter = filters?.acFilter || 'any';
 
-  if (!from || !to || from === to) {
+  const fromStops = resolveStopsForLocation(from);
+  const toStops = resolveStopsForLocation(to);
+
+  if (!from || !to || areLocationsSame(from, to) || fromStops.length === 0 || toStops.length === 0) {
     return [];
   }
 
@@ -174,14 +247,50 @@ export function getMatchingTrips(
   const isFuture = activeDate > todayStr;
   const isPast = activeDate < todayStr;
 
-  // 1. Find matching trips that stop at both 'from' and 'to', with 'to' after 'from'
+  // 1. Find matching trips that stop at any stand in 'fromStops' followed by any stand in 'toStops'
+  const fromPriorityMap = new Map<string, number>();
+  for (let i = 0; i < fromStops.length; i++) {
+    fromPriorityMap.set(fromStops[i], i);
+  }
+  const toPriorityMap = new Map<string, number>();
+  for (let i = 0; i < toStops.length; i++) {
+    toPriorityMap.set(toStops[i], i);
+  }
+
   const matched: ComputedTrip[] = [];
 
   for (const bus of buses) {
     if (!bus || !Array.isArray(bus.stops)) continue;
 
-    const fromIndex = bus.stops.findIndex((s) => Array.isArray(s) && s[0] === from);
-    const toIndex = bus.stops.findIndex((s) => Array.isArray(s) && s[0] === to);
+    let bestFromIndex = -1;
+    let bestToIndex = -1;
+    let bestScore = Infinity;
+
+    for (let fi = 0; fi < bus.stops.length; fi++) {
+      const fEntry = bus.stops[fi];
+      if (!Array.isArray(fEntry)) continue;
+      const fromPriority = fromPriorityMap.get(fEntry[0]);
+      if (fromPriority === undefined) continue;
+
+      for (let ti = fi + 1; ti < bus.stops.length; ti++) {
+        const tEntry = bus.stops[ti];
+        if (!Array.isArray(tEntry)) continue;
+        const toPriority = toPriorityMap.get(tEntry[0]);
+        if (toPriority === undefined) continue;
+        // Skip trivial same-stand segment if user picked city -> specific stand in same city
+        if (fEntry[0] === tEntry[0]) continue;
+
+        const score = fromPriority * 100 + toPriority;
+        if (score < bestScore) {
+          bestScore = score;
+          bestFromIndex = fi;
+          bestToIndex = ti;
+        }
+      }
+    }
+
+    const fromIndex = bestFromIndex;
+    const toIndex = bestToIndex;
 
     if (fromIndex >= 0 && toIndex > fromIndex) {
       const startMins = typeof bus.startMinutes === 'number' && !isNaN(bus.startMinutes) ? bus.startMinutes : 360;
@@ -192,7 +301,7 @@ export function getMatchingTrips(
       const arrMinutes = startMins + toOffset;
       const durationMinutes = Math.max(10, arrMinutes - depMinutes);
       const intermediateStops = Math.max(0, toIndex - fromIndex - 1);
-      
+
       const { baseFare, gstAmount, gstRatePercent, maxFare } = computeMaximumPrice(bus.busClass, durationMinutes);
 
       const diff = depMinutes - currentMinutes;

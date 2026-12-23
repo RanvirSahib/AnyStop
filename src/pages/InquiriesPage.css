@@ -1,0 +1,561 @@
+/* ==========================================================================
+   AnyStop - Dedicated Bus Stand Inquiries & Free Helpline Numbers Page
+   ========================================================================== */
+
+.inquiries-page {
+  --bg: #FFF5EC;
+  --surface: #fff;
+  --ink: #231F3D;
+  --muted: #6B6585;
+  --line: #EBDDD0;
+  --field: #FFF9F3;
+  --coral: #FF5A4E;
+  --coral2: #E8433A;
+  --sun: #FFB020;
+  --teal: #0B8F82;
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 "Figtree", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.inquiries-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/transit-doodle-light.svg');
+  background-repeat: repeat;
+  background-size: 500px 500px;
+  pointer-events: none;
+  opacity: 0.92;
+  transform: translateZ(0);
+  contain: strict;
+}
+
+[data-theme="dark"] .inquiries-page,
+:root[data-theme="dark"] .inquiries-page {
+  --bg: #15122B;
+  --surface: #211C40;
+  --ink: #F6F1FF;
+  --muted: #A9A2C8;
+  --line: #342E5A;
+  --field: #1A1535;
+  --teal: #4DE0CF;
+}
+
+[data-theme="dark"] .inquiries-page::before,
+:root[data-theme="dark"] .inquiries-page::before {
+  background-image: url('/transit-doodle-dark.svg');
+  opacity: 0.85;
+}
+
+.inquiries-page .wrap {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 18px;
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .inquiries-page .wrap {
+    padding: 0 14px;
+  }
+}
+
+.inquiries-page .hero {
+  background: radial-gradient(800px 420px at 85% 100%, rgba(255, 176, 32, 0.25), transparent 60%),
+              linear-gradient(160deg, #1F1A3F, #3B1D63);
+  color: #fff;
+  padding: 18px 0 88px;
+  position: relative;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.inquiries-page .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: url('/transit-doodle-dark.svg');
+  background-repeat: repeat;
+  background-size: 500px 500px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.inquiries-page .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.inquiries-page .nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inquiries-page .nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #EAE4FF;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 7px 14px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.inquiries-page .nav-pill:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.inquiries-page .hero h1 {
+  font-family: "Bricolage Grotesque", Georgia, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  font-size: clamp(30px, 6.5vw, 52px);
+  margin: 14px 0 10px;
+  color: #fff;
+}
+
+.inquiries-page .hero h1 em {
+  font-style: normal;
+  color: var(--sun);
+}
+
+.inquiries-page .hero p {
+  max-width: 54ch;
+  color: #DAD3F2;
+  font-size: clamp(14.5px, 3.6vw, 17px);
+  line-height: 1.5;
+}
+
+/* Highlighted Helplines Strip overlapping hero */
+.inquiries-page .helpline-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: -54px;
+  position: relative;
+  z-index: 4;
+}
+
+@media (min-width: 760px) {
+  .inquiries-page .helpline-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.inquiries-page .helpline-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 20px 18px;
+  box-shadow: 0 8px 24px rgba(24, 18, 48, 0.06), 0 1px 2px rgba(24, 18, 48, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ink);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inquiries-page .helpline-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(35, 31, 61, 0.22);
+}
+
+.inquiries-page .helpline-card.is-tollfree::before {
+  background: #0B8F82;
+}
+
+[data-theme="dark"] .inquiries-page .helpline-card::before {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="dark"] .inquiries-page .helpline-card.is-tollfree::before {
+  background: #4DE0CF;
+}
+
+.inquiries-page .helpline-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(35, 31, 61, 0.28);
+  box-shadow: 0 14px 32px rgba(24, 18, 48, 0.1);
+}
+
+[data-theme="dark"] .inquiries-page .helpline-card:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.inquiries-page .helpline-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inquiries-page .helpline-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.inquiries-page .helpline-eyebrow.tollfree {
+  color: #0B8F82;
+}
+
+[data-theme="dark"] .inquiries-page .helpline-eyebrow.tollfree {
+  color: #4DE0CF;
+}
+
+.inquiries-page .helpline-title-block {
+  min-width: 0;
+}
+
+.inquiries-page .helpline-title {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 18.5px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+}
+
+.inquiries-page .helpline-meta {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.inquiries-page .helpline-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inquiries-page .helpline-dial-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px 9px 13px;
+  border-radius: 12px;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+
+.inquiries-page .helpline-number {
+  font-family: "Figtree", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+}
+
+.inquiries-page .helpline-call-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.inquiries-page .helpline-call-btn.tollfree {
+  background: #0B8F82;
+  color: #fff;
+}
+
+.inquiries-page .helpline-call-btn:hover {
+  background: var(--coral);
+  color: #fff;
+}
+
+.inquiries-page .helpline-call-btn.tollfree:hover {
+  background: #08776B;
+  color: #fff;
+}
+
+.inquiries-page .helpline-call-btn:active {
+  transform: scale(0.98);
+}
+
+/* Search & Filter Panel */
+.inquiries-page .search-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 16px;
+  margin-top: 18px;
+  box-shadow: 0 2px 0 var(--line);
+}
+
+.inquiries-page .chips-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  padding-bottom: 2px;
+}
+
+.inquiries-page .chip-btn {
+  border: 1.5px solid var(--line);
+  background: var(--field);
+  color: var(--muted);
+  padding: 6px 13px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.inquiries-page .chip-btn:hover {
+  border-color: var(--coral);
+  color: var(--ink);
+}
+
+.inquiries-page .chip-btn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+.inquiries-page .results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 12px;
+  padding: 0 14px;
+}
+
+@media (min-width: 640px) {
+  .inquiries-page .results-bar {
+    padding: 0 4px;
+  }
+}
+
+.inquiries-page .results-bar h2 {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.inquiries-page .results-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.inquiries-page .contacts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 780px) {
+  .inquiries-page .contacts-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+}
+
+.inquiries-page .contact-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 0 var(--line);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inquiries-page .contact-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--coral);
+  box-shadow: 0 10px 24px rgba(31, 26, 63, 0.08);
+}
+
+.inquiries-page .contact-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px 8px;
+}
+
+.inquiries-page .contact-card-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.inquiries-page .contact-card-body {
+  padding: 6px 18px 14px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.inquiries-page .contact-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inquiries-page .contact-meta-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.inquiries-page .contact-notes {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.inquiries-page .footer-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.inquiries-page .contact-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px;
+  background: var(--field);
+  border-top: 1px solid var(--line);
+}
+
+.inquiries-page .phone-number-text {
+  font-family: "Figtree", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.inquiries-page .copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 9px;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.inquiries-page .copy-btn:hover {
+  color: var(--ink);
+  border-color: var(--coral);
+}
+
+.inquiries-page .copy-btn.copied {
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.inquiries-page .call-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.inquiries-page .call-btn:hover {
+  background: var(--coral);
+  color: #fff;
+}
+
+.inquiries-page .call-btn:active {
+  transform: scale(0.96);
+}

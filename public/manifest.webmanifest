@@ -1,7 +1,7 @@
 {
   "name": "AnyStop — Real-Time Bus Transit",
   "short_name": "AnyStop",
-  "description": "Real-time intelligence for unreserved, offline, and highway bus transit.",
+  "description": "Real-time intelligence for highway and stage carriage bus transit across Punjab.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1F1A3F",

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { AnyStopLogo } from './AnyStopLogo';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -8,6 +9,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export const PWAInstallBanner: React.FC = () => {
+  const { t } = useLanguage();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showBanner, setShowBanner] = useState(false);
 
@@ -44,8 +46,8 @@ export const PWAInstallBanner: React.FC = () => {
           <AnyStopLogo variant="app-icon" height="40px" />
         </div>
         <div>
-          <div className="font-display font-bold text-sm">Install AnyStop</div>
-          <div className="text-xs text-[#DAD3F2]">Instant access on your phone home screen</div>
+          <div className="font-display font-bold text-sm">{t('pwa.title')}</div>
+          <div className="text-xs text-[#DAD3F2]">{t('pwa.sub')}</div>
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -53,11 +55,12 @@ export const PWAInstallBanner: React.FC = () => {
           onClick={handleInstall}
           className="px-3 py-1.5 rounded-xl bg-[#FF5A4E] hover:bg-[#E8433A] text-white font-bold text-xs transition-all active:scale-95"
         >
-          Install
+          {t('pwa.btn')}
         </button>
         <button
           onClick={() => setShowBanner(false)}
           className="p-1.5 rounded-lg text-white/60 hover:text-white"
+          aria-label={t('spot.bannerBtnHide')}
         >
           <X className="w-4 h-4" />
         </button>

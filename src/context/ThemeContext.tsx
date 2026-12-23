@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { syncNativeStatusBar, hideNativeSplashScreen, triggerHaptic } from '../utils/nativeApp';
 
 interface ThemeContextType {
@@ -19,6 +20,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   });
 
+  const isTransitioningRef = useRef<boolean>(false);
+
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = darkMode ? 'dark' : 'light';
@@ -31,7 +34,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     hideNativeSplashScreen();
   }, [darkMode]);
 
-  const toggleDarkMode = (e?: React.MouseEvent<HTMLButtonElement>) => {
+  const toggleDarkMode = (_e?: React.MouseEvent<HTMLButtonElement>) => {
+    if (isTransitioningRef.current) return;
     triggerHaptic();
     const nextDark = !darkMode;
 
@@ -42,47 +46,48 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     const docEl = document.documentElement;
-    let x = window.innerWidth / 2;
-    let y = 0;
-
-    if (e && e.currentTarget) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      x = rect.left + rect.width / 2;
-      y = rect.top + rect.height / 2;
-    }
-
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-
+    isTransitioningRef.current = true;
     docEl.classList.add('theme-transition-active', 'theme-clip-transition');
 
     const transition = document.startViewTransition(() => {
-      setDarkMode(nextDark);
+      // Update DOM theme synchronously inside View Transition callback before new snapshot is taken
+      docEl.dataset.theme = nextDark ? 'dark' : 'light';
+      flushSync(() => {
+        setDarkMode(nextDark);
+      });
     });
 
     const cleanup = () => {
       docEl.classList.remove('theme-transition-active', 'theme-clip-transition');
+      isTransitioningRef.current = false;
     };
 
     transition.ready.then(() => {
-      const animation = docEl.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`
+      // Smooth diagonal wipe across viewport (left-to-right for Night, right-to-left for Day)
+      const newClip = nextDark
+        ? [
+            'polygon(-25% 0%, 0% 0%, -25% 100%, -25% 100%)',
+            'polygon(-25% 0%, 130% 0%, 105% 100%, -25% 100%)',
           ]
+        : [
+            'polygon(100% 0%, 125% 0%, 125% 100%, 125% 100%)',
+            'polygon(-25% 0%, 125% 0%, 125% 100%, 0% 100%)',
+          ];
+
+      docEl.animate(
+        {
+          clipPath: newClip,
         },
         {
-          duration: 380,
-          easing: 'cubic-bezier(0.2, 0, 0, 1)',
-          pseudoElement: '::view-transition-new(root)'
+          duration: 520,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'forwards',
+          pseudoElement: '::view-transition-new(root)',
         }
       );
-      animation.onfinish = cleanup;
-      animation.oncancel = cleanup;
     }).catch(cleanup);
+
+    transition.finished.finally(cleanup);
   };
 
   return (

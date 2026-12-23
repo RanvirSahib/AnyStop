@@ -1,0 +1,184 @@
+/* ==========================================================================
+   AnyStop - Dedicated Live Spotted Feed & Sighting Report Page
+   ========================================================================== */
+
+.spotted-page {
+  --bg: #FFF5EC;
+  --surface: #fff;
+  --ink: #231F3D;
+  --muted: #6B6585;
+  --line: #EBDDD0;
+  --field: #FFF9F3;
+  --coral: #FF5A4E;
+  --coral2: #E8433A;
+  --sun: #FFB020;
+  --teal: #0B8F82;
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 "Figtree", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.spotted-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/transit-doodle-light.svg');
+  background-repeat: repeat;
+  background-size: 500px 500px;
+  pointer-events: none;
+  opacity: 0.92;
+  transform: translateZ(0);
+  contain: strict;
+}
+
+[data-theme="dark"] .spotted-page,
+:root[data-theme="dark"] .spotted-page {
+  --bg: #15122B;
+  --surface: #211C40;
+  --ink: #F6F1FF;
+  --muted: #A9A2C8;
+  --line: #342E5A;
+  --field: #1A1535;
+  --teal: #4DE0CF;
+}
+
+[data-theme="dark"] .spotted-page::before,
+:root[data-theme="dark"] .spotted-page::before {
+  background-image: url('/transit-doodle-dark.svg');
+  opacity: 0.85;
+}
+
+.spotted-page .wrap {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 18px;
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .spotted-page .wrap {
+    padding: 0 14px;
+  }
+}
+
+.spotted-page .hero {
+  background: radial-gradient(800px 420px at 85% 100%, rgba(11, 143, 130, 0.34), transparent 60%),
+              linear-gradient(160deg, #1F1A3F, #3B1D63);
+  color: #fff;
+  padding: 18px 0 84px;
+  position: relative;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.spotted-page .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: url('/transit-doodle-dark.svg');
+  background-repeat: repeat;
+  background-size: 500px 500px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.spotted-page .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.spotted-page .nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spotted-page .nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #EAE4FF;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 7px 14px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.spotted-page .nav-pill:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.spotted-page .hero h1 {
+  font-family: "Bricolage Grotesque", Georgia, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  font-size: clamp(30px, 6.5vw, 50px);
+  margin: 14px 0 10px;
+  color: #fff;
+}
+
+.spotted-page .hero h1 em {
+  font-style: normal;
+  color: #4DE0CF;
+}
+
+.spotted-page .hero p {
+  max-width: 54ch;
+  color: #DAD3F2;
+  font-size: clamp(14.5px, 3.6vw, 17px);
+  line-height: 1.5;
+}
+
+/* Floating Action & Rush Status Card */
+.spotted-page .action-banner {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 16px 18px;
+  margin-top: -48px;
+  position: relative;
+  z-index: 4;
+  box-shadow: 0 16px 34px rgba(31, 26, 63, 0.15);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.spotted-page .report-card {
+  background: var(--surface);
+  border: 2px solid rgba(255, 90, 78, 0.35);
+  border-radius: 22px;
+  padding: 18px;
+  margin-top: 16px;
+  box-shadow: 0 14px 32px rgba(31, 26, 63, 0.1);
+}
+
+.spotted-page input.spotted-bare-input {
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}

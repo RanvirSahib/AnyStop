@@ -1,28 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sun, Moon } from 'lucide-react';
+import { Sun, Moon, Mail, Clock, Bus, MapPin, Lightbulb, AlertCircle, Building2, Copy, Check, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { AnyStopLogo } from '../components/AnyStopLogo';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useLanguage } from '../context/LanguageContext';
 import './ContactPage.css';
 
-interface TopicItem {
-  icon: string;
-  label: string;
-}
-
-const TOPICS: TopicItem[] = [
-  { icon: '⏰', label: 'Wrong timing' },
-  { icon: '📍', label: 'Add a stop or route' },
-  { icon: '💡', label: 'Suggestion' },
-  { icon: '🤝', label: 'Partnership' },
-  { icon: '💬', label: 'Something else' }
+const TOPICS: Array<{ label: string }> = [
+  { label: 'Wrong timing' },
+  { label: 'Add a stop or route' },
+  { label: 'Suggestion' },
+  { label: 'Partnership' },
+  { label: 'Something else' }
 ];
 
 export const ContactPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser, isAuthenticated } = useAuth();
   const { darkMode, toggleDarkMode } = useTheme();
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    document.title = t('title.contact');
+  }, [t]);
 
   const [selectedTopic, setSelectedTopic] = useState<number>(0);
   const [name, setName] = useState<string>(currentUser?.name || '');
@@ -35,7 +37,21 @@ export const ContactPage: React.FC = () => {
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSent, setIsSent] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
+
+  const buildMailtoHref = (
+    topicLabel: string,
+    senderName: string,
+    senderEmail: string,
+    msgText: string
+  ) => {
+    const subject = encodeURIComponent(`[AnyStop Contact] ${topicLabel} from ${senderName || 'Traveller'}`);
+    const body = encodeURIComponent(
+      `Topic: ${topicLabel}\nName: ${senderName || 'Traveller'}\nReply Email: ${senderEmail || 'N/A'}\n\nMessage:\n${msgText}`
+    );
+    return `mailto:support.anystop@gmail.com?subject=${subject}&body=${body}`;
+  };
 
   const handleCopyEmail = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -64,34 +80,9 @@ export const ContactPage: React.FC = () => {
     }
 
     setIsSubmitting(true);
+    setSubmitError(null);
 
-    // 1. Dispatch form payload directly to support.anystop@gmail.com via FormSubmit AJAX service
-    try {
-      const emailPromise = fetch('https://formsubmit.co/ajax/support.anystop@gmail.com', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          name: trimmedName,
-          email: trimmedEmail,
-          topic: TOPICS[selectedTopic].label,
-          message: trimmedMessage,
-          _subject: `[AnyStop Contact] ${TOPICS[selectedTopic].label} from ${trimmedName}`,
-          _template: 'table',
-          _captcha: 'false',
-        }),
-      });
-
-      // Up to 3.5s timeout so UI never freezes if network is sluggish
-      const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 3500));
-      await Promise.race([emailPromise, timeoutPromise]);
-    } catch (err) {
-      console.warn('Direct email dispatch note (stored locally and mailto fallback available):', err);
-    }
-
-    // 2. Save feedback message locally so it is never lost
+    // Save feedback message locally so it is never lost
     try {
       const stored = localStorage.getItem('anystop_feedback_messages');
       const messages = stored ? JSON.parse(stored) : [];
@@ -108,17 +99,77 @@ export const ContactPage: React.FC = () => {
       // Ignore quota errors
     }
 
-    // 3. Trigger sending animation and success screen
-    setIsSubmitting(false);
-    setIsSent(true);
+    // Wait for real FormSubmit delivery confirmation (takes ~10-20s over SMTP relay)
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/support.anystop@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        keepalive: true,
+        signal: controller.signal,
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          _replyto: trimmedEmail,
+          topic: TOPICS[selectedTopic].label,
+          message: trimmedMessage,
+          _subject: `[AnyStop Contact] ${TOPICS[selectedTopic].label} from ${trimmedName}`,
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      });
+
+      const data = (await response.json().catch(() => null)) as
+        | { success?: boolean | string; message?: string }
+        | null;
+
+      const accepted =
+        response.ok && (data?.success === true || data?.success === 'true');
+
+      if (!accepted) {
+        const rawMsg = data?.message || `Mail relay returned HTTP ${response.status}.`;
+        setSubmitError(
+          rawMsg.toLowerCase().includes('activation')
+            ? 'FormSubmit requires one-time activation in support.anystop@gmail.com (check Inbox/Spam), or use your Email App below.'
+            : `${rawMsg} You can still send directly via your Email App below.`
+        );
+        return;
+      }
+
+      setIsSent(true);
+    } catch (err) {
+      const isAbort = err instanceof DOMException && err.name === 'AbortError';
+      setSubmitError(
+        isAbort
+          ? 'The mail server took too long to respond. Please retry or send directly via your Email App below.'
+          : 'Could not reach the mail relay (network unavailable or blocked by browser shield). Please send directly via your Email App below.'
+      );
+    } finally {
+      clearTimeout(timeoutId);
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetForm = () => {
     setIsSent(false);
+    setSubmitError(null);
     setMessage('');
     setNameError(false);
     setEmailError(false);
     setMessageError(false);
+  };
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
   };
 
   const firstName = name.trim().split(/\s+/)[0] || 'Traveller';
@@ -134,24 +185,50 @@ export const ContactPage: React.FC = () => {
               onClick={() => navigate('/buses')}
               title="Go to AnyStop Bus Finder"
             >
-              <AnyStopLogo variant="navbar" animated={true} height="32px" />
+              <AnyStopLogo variant="navbar" animated={true} className="contact-brand-logo" />
             </div>
 
             <nav className="nl">
+              <LanguageSwitcher variant="dark" />
               <button
                 type="button"
-                className="hide"
+                className="nl-back-btn"
+                onClick={handleBack}
+                title={t('nav.back')}
+                aria-label={t('nav.back')}
+              >
+                <ArrowLeft size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t('nav.back')}</span>
+              </button>
+              <button
+                type="button"
+                className="nl-find-btn hide"
                 onClick={() => navigate('/buses')}
               >
-                Find a bus
+                {t('nav.findBus')}
               </button>
-              {isAuthenticated ? (
+              {isAuthenticated && currentUser ? (
                 <button
                   type="button"
-                  className="hide"
                   onClick={() => navigate('/profile')}
+                  title="Open account & saved routes"
                 >
-                  Profile
+                  {currentUser.avatarUrl ? (
+                    <img
+                      src={currentUser.avatarUrl}
+                      alt={currentUser.name}
+                      className="w-5 h-5 rounded-full object-cover shrink-0 ring-1 ring-white/60"
+                    />
+                  ) : (
+                    <span className="max-w-[96px] truncate">
+                      {currentUser.isGuest ? t('nav.guest') : currentUser.name || t('nav.traveller')}
+                    </span>
+                  )}
+                  {currentUser.avatarUrl && currentUser.name && (
+                    <span className="hidden sm:inline max-w-[96px] truncate">
+                      {currentUser.isGuest ? t('nav.guest') : currentUser.name}
+                    </span>
+                  )}
                 </button>
               ) : (
                 <button
@@ -159,7 +236,7 @@ export const ContactPage: React.FC = () => {
                   className="hide"
                   onClick={() => navigate('/login')}
                 >
-                  Log in
+                  {t('landing.navLogin')}
                 </button>
               )}
 
@@ -176,12 +253,13 @@ export const ContactPage: React.FC = () => {
             </nav>
           </div>
 
+          <div className="anystop-hero-kick">{t('contact.kicker')}</div>
           <h1>
-            Got a bus tip?<br />
-            <em>Tell us.</em>
+            {t('contact.titlePre')}<br />
+            <em>{t('contact.titleEm')}</em>
           </h1>
           <p>
-            Wrong timing, a missing stop, an idea, or a partnership. Every message helps make Punjab highway timetables more accurate for everyday riders.
+            {t('contact.subtitle')}
           </p>
         </div>
 
@@ -210,34 +288,72 @@ export const ContactPage: React.FC = () => {
       {/* Main Grid Content */}
       <main className="wrap">
         <div className="grid">
-          {/* Left Column: Direct Info Cards */}
+          {/* Left Column: Direct Support & Guide Cards */}
           <div className="info">
-            <a
-              className="ic"
-              href="mailto:support.anystop@gmail.com"
-              onClick={handleCopyEmail}
-              title="Click to copy email address"
-            >
-              <span className="ic-icon">✉️</span>
-              <div>
-                <b>Email us</b>
-                <span>{copiedEmail ? 'Copied to clipboard! ✓' : 'support.anystop@gmail.com'}</span>
+            <div className="ic ic-primary" onClick={handleCopyEmail} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleCopyEmail(e as any); }} title="Click to copy email address">
+              <div className="ic-head">
+                <span className="ic-kicker">Direct Support</span>
+                <span className="ic-copy-pill">
+                  {copiedEmail ? <Check size={12} strokeWidth={2.5} /> : <Copy size={12} strokeWidth={2.2} />}
+                  {copiedEmail ? 'Copied' : 'Copy'}
+                </span>
               </div>
-            </a>
-
-            <div className="ic ic-timer">
-              <span className="ic-icon">⏱</span>
-              <div>
-                <b>Reply time</b>
-                <span>We aim to review and reply within 1–2 working days.</span>
+              <div className="ic-row">
+                <span className="ic-icon" aria-hidden="true">
+                  <Mail size={19} strokeWidth={2.1} />
+                </span>
+                <div>
+                  <b>Email us</b>
+                  <a
+                    href="mailto:support.anystop@gmail.com"
+                    onClick={(e) => e.stopPropagation()}
+                    className="ic-email-link"
+                  >
+                    support.anystop@gmail.com
+                  </a>
+                </div>
               </div>
             </div>
 
-            <div className="ic ic-bus">
-              <span className="ic-icon">🚌</span>
-              <div>
-                <b>Reporting a wrong timing?</b>
-                <span>Tell us the two stops, the bus operator (PRTC/Punbus/private), and the actual departure time you saw. That’s all we need.</span>
+            <div className="ic">
+              <div className="ic-head">
+                <span className="ic-kicker">Response Window</span>
+              </div>
+              <div className="ic-row">
+                <span className="ic-icon ic-icon-amber" aria-hidden="true">
+                  <Clock size={19} strokeWidth={2.1} />
+                </span>
+                <div>
+                  <b>Reply time</b>
+                  <p className="ic-desc">We aim to review and reply within 1–2 working days.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="ic ic-tip">
+              <div className="ic-head">
+                <span className="ic-kicker">Timing Help</span>
+              </div>
+              <div className="ic-row">
+                <span className="ic-icon ic-icon-teal" aria-hidden="true">
+                  <Bus size={19} strokeWidth={2.1} />
+                </span>
+                <div>
+                  <b>Reporting a wrong timing?</b>
+                  <p className="ic-desc">Include these three details so we can verify faster:</p>
+                </div>
+              </div>
+              <ul className="ic-checklist">
+                <li>Starting stop &amp; destination</li>
+                <li>Operator (PRTC, Punbus, CTU, or private)</li>
+                <li>Scheduled vs. actual departure time</li>
+              </ul>
+              <div className="ic-foot">
+                <span>Need a depot phone number?</span>
+                <button type="button" className="ic-foot-link" onClick={() => navigate('/inquiries')}>
+                  Open Inquiries
+                  <ArrowRight size={13} strokeWidth={2.2} />
+                </button>
               </div>
             </div>
           </div>
@@ -245,30 +361,43 @@ export const ContactPage: React.FC = () => {
           {/* Right Column: Interactive Message Card */}
           <div className={`card ${isSent ? 'sent' : ''}`} id="card">
             <div className="form">
-              <h2>Send a message</h2>
-              <p className="sub">It takes under a minute.</p>
+              <div className="card-head">
+                <div>
+                  <h2>Send a message</h2>
+                  <p className="sub">It takes under a minute.</p>
+                </div>
+                <span className="card-badge">Under 1 min</span>
+              </div>
 
-              <span className="lbl">WHAT’S THIS ABOUT?</span>
+              <span className="lbl">{t('contact.askLabel')}</span>
               <div className="pills">
-                {TOPICS.map((topic, i) => (
+                {[
+                  { Icon: Clock, label: t('contact.topic1') },
+                  { Icon: MapPin, label: t('contact.topic2') },
+                  { Icon: Lightbulb, label: t('contact.topic3') },
+                  { Icon: AlertCircle, label: t('contact.topic4') },
+                  { Icon: Building2, label: t('contact.topic5') }
+                ].map(({ Icon, label }, i) => (
                   <button
-                    key={topic.label}
+                    key={i}
                     type="button"
                     className="pill"
                     aria-pressed={selectedTopic === i}
                     onClick={() => setSelectedTopic(i)}
                   >
-                    <span>{topic.icon}</span>
-                    <span>{topic.label}</span>
+                    <Icon size={14} strokeWidth={2.2} className="pill-ico" aria-hidden="true" />
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
 
               <form onSubmit={handleSubmit} noValidate>
                 <div className="two">
-                  <label className={`fl ${nameError ? 'bad' : ''}`}>
-                    <span className="lbl">YOUR NAME</span>
+                  <label className={`fl ${nameError ? 'bad' : ''}`} htmlFor="contact-name">
+                    <span className="lbl">{t('contact.nameUpper')}</span>
                     <input
+                      id="contact-name"
+                      name="name"
                       className="inp"
                       type="text"
                       value={name}
@@ -283,9 +412,11 @@ export const ContactPage: React.FC = () => {
                     <div className="msg">Please enter your name.</div>
                   </label>
 
-                  <label className={`fl ${emailError ? 'bad' : ''}`}>
-                    <span className="lbl">EMAIL</span>
+                  <label className={`fl ${emailError ? 'bad' : ''}`} htmlFor="contact-email">
+                    <span className="lbl">{t('contact.emailUpper')}</span>
                     <input
+                      id="contact-email"
+                      name="email"
                       className="inp"
                       type="email"
                       value={email}
@@ -301,9 +432,11 @@ export const ContactPage: React.FC = () => {
                   </label>
                 </div>
 
-                <label className={`fl ${messageError ? 'bad' : ''}`}>
-                  <span className="lbl">MESSAGE</span>
+                <label className={`fl ${messageError ? 'bad' : ''}`} htmlFor="contact-message">
+                  <span className="lbl">{t('contact.msgUpper')}</span>
                   <textarea
+                    id="contact-message"
+                    name="message"
                     className="inp"
                     value={message}
                     onChange={(e) => {
@@ -320,8 +453,29 @@ export const ContactPage: React.FC = () => {
                   <span>{message.length}</span>/600
                 </div>
 
+                {submitError && (
+                  <div className="contact-error-banner" role="alert">
+                    <div className="contact-error-text">
+                      <AlertCircle size={16} strokeWidth={2.2} className="shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{submitError}</span>
+                    </div>
+                    <a
+                      href={buildMailtoHref(
+                        TOPICS[selectedTopic].label,
+                        name.trim(),
+                        email.trim(),
+                        message.trim()
+                      )}
+                      className="contact-mailto-btn"
+                    >
+                      <Mail size={14} strokeWidth={2.2} aria-hidden="true" />
+                      <span>Send via Email App</span>
+                    </a>
+                  </div>
+                )}
+
                 <button className="send" type="submit" disabled={isSubmitting}>
-                  <span>{isSubmitting ? 'Sending…' : 'Send message'}</span>
+                  <span>{isSubmitting ? t('contact.submittingBtn') : t('contact.submitBtn')}</span>
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -351,7 +505,7 @@ export const ContactPage: React.FC = () => {
               </p>
               <div className="row">
                 <button type="button" className="p" onClick={() => navigate('/buses')}>
-                  <span>Back to bus finder</span>
+                  <span>{t('contact.backToFinder')}</span>
                 </button>
                 <button type="button" onClick={handleResetForm}>
                   <span>Write another</span>
@@ -363,7 +517,7 @@ export const ContactPage: React.FC = () => {
 
         {/* FAQ Section */}
         <div className="faq">
-          <h2>Before you write</h2>
+          <h2>{t('contact.faqTitle')}</h2>
 
           <details>
             <summary>How do I report a wrong bus timing?</summary>
@@ -391,10 +545,15 @@ export const ContactPage: React.FC = () => {
       {/* Footer */}
       <footer>
         <div className="wrap">
-          <span>© AnyStop · Punjab Highway Transit Intelligence</span>
+          <span>{t('contact.footerCopy')}</span>
           <div>
-            <button type="button" onClick={() => navigate('/')}>Home</button>
-            <button type="button" onClick={() => navigate('/buses')}>Find a bus</button>
+            <button type="button" onClick={handleBack} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <ArrowLeft size={13} aria-hidden="true" />
+              {t('nav.back')}
+            </button>
+            <button type="button" onClick={() => navigate('/')}>{t('nav.home')}</button>
+            <button type="button" onClick={() => navigate('/buses')}>{t('nav.findBus')}</button>
+            <button type="button" onClick={() => navigate('/privacy')}>{t('nav.privacy')}</button>
             <button type="button" onClick={() => navigate('/profile')}>Profile</button>
           </div>
         </div>

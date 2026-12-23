@@ -7144,6 +7144,36 @@ export const BUS_SERVICES: BusService[] = RAW_BUS_DEFINITIONS.map(
  */
 export const INQUIRY_CONTACTS: InquiryContact[] = [
   {
+    "id": "ctu-toll-free-helpline",
+    "title": "CTU Toll-Free Helpline (Chandigarh Transport)",
+    "location": "ISBT 17 & ISBT 43, Chandigarh (Toll-Free)",
+    "phone": "18002747400",
+    "displayPhone": "1800-274-7400 (Toll-Free)",
+    "category": "inquiry",
+    "timings": "24x7 Toll-Free Control Room",
+    "notes": "Official toll-free helpline for CTU local, tricity, and long-route Chandigarh bus stand inquiries."
+  },
+  {
+    "id": "punbus-central-helpline",
+    "title": "PUNBUS / Punjab Roadways Central Helpline",
+    "location": "Punjab State Transport Headquarters (All Districts)",
+    "phone": "08065927755",
+    "displayPhone": "080-65927755",
+    "category": "inquiry",
+    "timings": "24x7 Central Helpline",
+    "notes": "Statewide PUNBUS and Punjab Roadways timetable, bus tracking, and route inquiry desk."
+  },
+  {
+    "id": "prtc-central-helpline",
+    "title": "PRTC (PEPSU) Central Inquiry Helpline",
+    "location": "Patiala Headquarters & All PRTC Depots",
+    "phone": "08065927756",
+    "displayPhone": "080-65927756",
+    "category": "inquiry",
+    "timings": "24x7 Central Helpline",
+    "notes": "Official PRTC central helpline covering Patiala, Ludhiana, Bathinda, Sangrur, Barnala, and interstate routes."
+  },
+  {
     "id": "amritsar-isbt",
     "title": "Amritsar Shaheed Dhingra ISBT Inquiry",
     "location": "Near Railway Link Road, Amritsar (Majha)",
@@ -8706,3 +8736,165 @@ export const INQUIRY_CONTACTS: InquiryContact[] = [
 ];
 
 export const INITIAL_SPOTTED_REPORTS: SpottedReport[] = [];
+
+export interface CityStopGroup {
+  city: string;
+  stops: string[];
+  aliases?: string[];
+}
+
+const CURATED_CITY_GROUPS: CityStopGroup[] = [
+  {
+    city: 'Chandigarh',
+    stops: ['Chandigarh ISBT 43', 'Chandigarh ISBT 17', 'New Chandigarh Bus Stand'],
+    aliases: ['chd', 'sector 43', 'sector 17', 'new chandigarh']
+  },
+  {
+    city: 'Delhi',
+    stops: ['Delhi ISBT Kashmiri Gate', 'Delhi Airport T3'],
+    aliases: ['new delhi', 'kashmere gate', 'igi', 'airport']
+  },
+  {
+    city: 'Ludhiana',
+    stops: ['Ludhiana Bus Stand', 'Sherpur Chowk', 'Cheema Chowk'],
+    aliases: ['ldh', 'sherpur', 'cheema chowk']
+  },
+  {
+    city: 'Firozpur',
+    stops: ['Firozpur Cantt Bus Stand', 'Firozpur City Bus Stand'],
+    aliases: ['ferozepur']
+  },
+  {
+    city: 'Amritsar',
+    stops: ['Amritsar ISBT', 'Raja Sansi Airport Road'],
+    aliases: ['asr', 'golden temple', 'raja sansi']
+  },
+  {
+    city: 'Dharamshala',
+    stops: ['Dharamshala Bus Stand', 'McLeod Ganj Bus Stand'],
+    aliases: ['mcleod ganj', 'mcleodganj']
+  },
+  {
+    city: 'Mohali',
+    stops: ['Mohali Phase 8 ISBT'],
+    aliases: ['sas nagar', 'phase 8']
+  },
+  {
+    city: 'Jalandhar',
+    stops: ['Jalandhar Central Bus Stand']
+  },
+  {
+    city: 'Patiala',
+    stops: ['Patiala Central Bus Stand']
+  },
+  {
+    city: 'Bathinda',
+    stops: ['Bathinda Central Bus Stand'],
+    aliases: ['bhatinda']
+  },
+  {
+    city: 'Gharuan',
+    stops: ['Gharuan (CU Gate 2)'],
+    aliases: ['cu', 'chandigarh university']
+  },
+  {
+    city: 'Fatehgarh Sahib',
+    stops: ['Sirhind (Fatehgarh Sahib)'],
+    aliases: ['sirhind']
+  },
+  {
+    city: 'Muktsar',
+    stops: ['Sri Muktsar Sahib Central Bus Stand'],
+    aliases: ['sri muktsar sahib']
+  },
+  {
+    city: 'Rupnagar',
+    stops: ['Rupnagar (Ropar) Bus Stand'],
+    aliases: ['ropar']
+  },
+  {
+    city: 'Nawanshahr',
+    stops: ['Nawanshahr Central Bus Stand'],
+    aliases: ['sbs nagar']
+  },
+  {
+    city: 'Ambala',
+    stops: ['Ambala Cantt'],
+    aliases: ['ambala cantt']
+  },
+  {
+    city: 'Jammu',
+    stops: ['Jammu Tawi Bus Stand']
+  },
+  {
+    city: 'Katra',
+    stops: ['Katra ISBT'],
+    aliases: ['vaishno devi']
+  },
+  {
+    city: 'Shimla',
+    stops: ['Shimla ISBT']
+  },
+  {
+    city: 'Manali',
+    stops: ['Manali Bus Stand']
+  },
+  {
+    city: 'Kurukshetra',
+    stops: ['Kurukshetra Pipli Chowk'],
+    aliases: ['pipli']
+  },
+  {
+    city: 'Jaipur',
+    stops: ['Jaipur Sindhi Camp ISBT']
+  },
+  {
+    city: 'Haridwar',
+    stops: ['Haridwar Central Bus Stand']
+  },
+  {
+    city: 'Sri Ganganagar',
+    stops: ['Sri Ganganagar Central Bus Stand'],
+    aliases: ['ganganagar']
+  },
+  {
+    city: 'Sunam',
+    stops: ['Sunam Udham Singh Wala Bus Stand']
+  },
+  {
+    city: 'Attari',
+    stops: ['Attari (Wagah Border)'],
+    aliases: ['wagah border']
+  }
+];
+
+// Auto-generate city entries for all remaining "<City> Bus Stand / Central Bus Stand / ISBT" stops
+export const CITY_STOP_GROUPS: CityStopGroup[] = (() => {
+  const stopSet = new Set(STOPS);
+  const byLowerCity = new Map<string, CityStopGroup>();
+
+  for (const group of CURATED_CITY_GROUPS) {
+    const validStops = group.stops.filter((s) => stopSet.has(s));
+    if (validStops.length > 0) {
+      byLowerCity.set(group.city.toLowerCase(), {
+        ...group,
+        stops: validStops
+      });
+    }
+  }
+
+  for (const stop of STOPS) {
+    const match = stop.match(/^(.+?)\s+(?:Central Bus Stand|Bus Stand|ISBT)$/i);
+    if (!match) continue;
+    const cityName = match[1].trim();
+    const key = cityName.toLowerCase();
+    // Skip if already curated or already exists verbatim as a bare stop name
+    if (byLowerCity.has(key) || stopSet.has(cityName)) continue;
+    byLowerCity.set(key, {
+      city: cityName,
+      stops: [stop]
+    });
+  }
+
+  return Array.from(byLowerCity.values()).sort((a, b) => a.city.localeCompare(b.city));
+})();

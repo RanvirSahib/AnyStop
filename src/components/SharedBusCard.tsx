@@ -1,5 +1,7 @@
 import React from 'react';
-import { Radio, Trash2 } from 'lucide-react';
+import { Banknote, Building2, Calendar, Globe, Landmark, Milestone, Radio, Snowflake, Ticket, Trash2, Users, Wind, Zap } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { translateOwnerBadgeLabel } from '../i18n/translations';
 import { SpottedReport } from '../types/transit';
 import { formatMinutesToTime, formatDuration, computeMaximumPrice } from '../utils/transitEngine';
 import { OWNL, OWN, BUS_SERVICES } from '../data/transitData';
@@ -23,6 +25,7 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
   userTo,
   onDelete
 }) => {
+  const { t } = useLanguage();
   // Origin & Destination naming with defensive null/type checks
   const safeStop = typeof report?.stop === 'string' ? report.stop : 'Corridor Stop';
   const safeDirection = typeof report?.direction === 'string' ? report.direction : 'Destination';
@@ -37,7 +40,8 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
                 operatorName.includes('CTU') || 
                 operatorName.includes('Haryana');
   const ownerCode = OWN[operatorName] || (isGov ? 'G' : 'P');
-  const [ownerLabel, ownerClass] = OWNL[ownerCode] || [isGov ? 'Government' : 'Private Fleet', isGov ? 'b-g' : 'b-p'];
+  const [, ownerClass] = OWNL[ownerCode] || [isGov ? 'Government' : 'Private Fleet', isGov ? 'b-g' : 'b-p'];
+  const ownerLabel = translateOwnerBadgeLabel(ownerCode, t);
 
   const isVolvo = operatorName.includes('Volvo') || operatorName.includes('Orbit');
   const busClass = isVolvo ? 'Volvo AC' : 'Ordinary';
@@ -77,8 +81,8 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
   // Relative elapsed time
   const elapsedMins = Math.max(1, Math.round((Date.now() - rawTimestamp) / 60000));
   const relativeElapsed = isNaN(elapsedMins) || elapsedMins < 60
-    ? `${isNaN(elapsedMins) ? 1 : elapsedMins}m ago`
-    : `${Math.floor(elapsedMins / 60)}h ${elapsedMins % 60}m ago`;
+    ? t('shared.minsAgo', { mins: isNaN(elapsedMins) ? 1 : elapsedMins })
+    : `${Math.floor(elapsedMins / 60)}h ${elapsedMins % 60}m`;
 
   const isExpress = report?.speedType === 'Express';
   const { maxFare, baseFare, gstAmount, gstRatePercent } = computeMaximumPrice(busClass, estDuration);
@@ -111,38 +115,58 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
             <span>{operatorName}</span>
           </div>
           <div className="meta">
-            {busClass} • Spotted {relativeElapsed}
+            {busClass} • {t('shared.spottedAgo', { time: relativeElapsed })}
           </div>
 
-          <div style={{ marginTop: '4px' }}>
+          <div className="badges">
             {/* Government / Private Badge */}
-            <span className={`badge ${ownerClass}`}>{ownerLabel}</span>
+            <span className={`badge ${ownerClass}`}>
+              {ownerCode === 'G' ? (
+                <Landmark size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              ) : (
+                <Building2 size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{ownerLabel}</span>
+            </span>
 
             {/* AC / Non-AC Comfort Badge */}
             <span className={`badge ${isAc ? 'b-ac' : 'b-non-ac'}`}>
-              {isAc ? '❄️ AC' : '🍃 Non-AC'}
+              {isAc ? (
+                <Snowflake size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              ) : (
+                <Wind size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{isAc ? t('bus.ac') : t('bus.nonAc')}</span>
             </span>
 
             {/* Express / Local Badge */}
             <span className={`badge ${isExpress ? 'b-e' : 'b-l'}`}>
-              {isExpress ? '⚡ Express' : '🐢 All-stop'}
+              {isExpress ? (
+                <Zap size={12.5} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Milestone size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{isExpress ? t('bus.express') : t('bus.allStop')}</span>
             </span>
 
             {/* Crowd Level Badge */}
             <span
               className={`badge ${
                 report.crowdLevel === 'Low'
-                  ? 'b-g'
+                  ? 'b-fare'
                   : report.crowdLevel === 'Moderate'
-                  ? 'b-o'
-                  : 'b-e'
+                  ? 'b-l'
+                  : 'b-next'
               }`}
             >
-              {report.crowdLevel === 'Low'
-                ? '🟢 Low Rush'
-                : report.crowdLevel === 'Moderate'
-                ? '🟡 Moderate Rush'
-                : '🔴 Heavy Rush'}
+              <Users size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              <span>
+                {report.crowdLevel === 'Low'
+                  ? t('shared.crowdLow')
+                  : report.crowdLevel === 'Moderate'
+                  ? t('shared.crowdMed')
+                  : t('shared.crowdHigh')}
+              </span>
             </span>
 
             {/* Maximum Price incl. GST */}
@@ -150,25 +174,33 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
               className="badge b-fare"
               title={`Base Fare: ₹${baseFare} + GST (${gstRatePercent}%): ₹${gstAmount}`}
             >
-              Max ₹{maxFare} (incl. GST)
+              <Banknote size={16} strokeWidth={2.2} aria-hidden="true" />
+              <span>{t('bus.maxFare', { fare: maxFare })}</span>
             </span>
 
             {/* Boarding / Booking Mode */}
             <span className="badge b-n">
-              {isVolvo ? 'Book online' : 'Pay on board'}
+              {isVolvo ? (
+                <Globe size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              ) : (
+                <Ticket size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              )}
+              <span>{isVolvo ? t('bus.bookOnline') : t('bus.payOnBoard')}</span>
             </span>
 
             {/* Live Crowd Sighting Badge */}
             <span className="badge b-next">
-              📡 Live Shared Bus
+              <span className="badge-dot" aria-hidden="true" />
+              <span>{t('shared.liveBadge')}</span>
             </span>
 
             {/* Daily Corridor Badge */}
             <span
               className="badge b-daily"
-              title="Daily stage carriage corridor: regular daily operations"
+              title={t('shared.dailyCorridorTitle')}
             >
-              📅 Daily corridor
+              <Calendar size={12.5} strokeWidth={2.1} aria-hidden="true" />
+              <span>{t('shared.dailyCorridor')}</span>
             </span>
           </div>
         </div>
@@ -182,11 +214,11 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
                 e.stopPropagation();
                 onDelete(report.id);
               }}
-              title="Delete this shared bus"
+              title={t('shared.deleteTitle')}
               className="px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3 h-3" />
-              <span>Delete</span>
+              <span>{t('shared.deleteBtn')}</span>
             </button>
           )}
           <button
@@ -194,7 +226,7 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
             onClick={onToggleOpen}
             aria-expanded={isOpen}
           >
-            {isOpen ? 'Hide stops' : 'See all stops'}
+            {isOpen ? t('bus.hideStops') : t('bus.seeAllStops')}
           </button>
         </div>
       </div>
@@ -215,7 +247,7 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
               style={{ color: 'var(--teal, #0B8F82)' }}
             >
               <Radio className="w-3.5 h-3.5 shrink-0 animate-pulse text-[var(--teal)]" />
-              <span>Live Sighting Note from Commuter</span>
+              <span>{t('shared.commuterNote')}</span>
             </div>
             <p className="stops-notice-desc" style={{ color: 'var(--ink)' }}>
               "{report.statusNote}"
@@ -224,19 +256,19 @@ export const SharedBusCard: React.FC<SharedBusCardProps> = React.memo(({
 
           <ol className="stoplist">
             <li className="end" style={{ ['--i' as any]: 0 }}>
-              <span className="stop-name">{fromName} (Spotted at Stop)</span>
+              <span className="stop-name">{fromName} ({t('shared.spottedAtLabel')})</span>
               <div className="stop-time-wrap">
                 <span className="stop-time-val">{depTimeFormatted}</span>
                 <span className="stop-time-badge spotted">
-                  Spotted
+                  {t('shared.spottedTag')}
                 </span>
               </div>
             </li>
             <li className="end" style={{ ['--i' as any]: 1 }}>
-              <span className="stop-name">{toName} (Heading Destination)</span>
+              <span className="stop-name">{toName} ({t('shared.headingDestLabel')})</span>
               <div className="stop-time-wrap">
                 <span className="stop-time-val">~{arrTimeFormatted}</span>
-                <span className="stop-time-badge">Expected</span>
+                <span className="stop-time-badge">{t('shared.expectedTag')}</span>
               </div>
             </li>
           </ol>

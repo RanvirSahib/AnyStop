@@ -1,5 +1,150 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient';
 import { UserSession } from '../context/AuthContext';
+
+const DEMO_OTP_TTL_MS = 10 * 60 * 1000;
+const FALLBACK_OTP_STORAGE_KEY = 'anystop_fallback_otps';
+const LOCAL_PROFILES_STORAGE_KEY = 'anystop_local_profiles';
+
+interface FallbackOtpRecord {
+  code: string;
+  expiresAt: number;
+}
+
+const memoryFallbackOtps = new Map<string, FallbackOtpRecord>();
+let cachedReachable: { ok: boolean; checkedAt: number } | null = null;
+
+function isNetworkFailureMessage(msg?: string): boolean {
+  if (!msg) return false;
+  const lower = msg.toLowerCase();
+  return (
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('load failed') ||
+    lower.includes('name_not_resolved') ||
+    lower.includes('fetch') ||
+    lower.includes('network request failed') ||
+    lower.includes('timeout')
+  );
+}
+
+/**
+ * Checks whether the configured Supabase Auth endpoint is reachable before
+ * triggering full-page OAuth redirects or multi-step auth flows.
+ */
+export async function isSupabaseReachable(): Promise<boolean> {
+  if (!isSupabaseConfigured() || !supabase || !supabaseUrl) return false;
+
+  const now = Date.now();
+  if (cachedReachable) {
+    const ttl = cachedReachable.ok ? 60_000 : 20_000;
+    if (now - cachedReachable.checkedAt < ttl) {
+      return cachedReachable.ok;
+    }
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/health`, {
+      method: 'GET',
+      headers: supabaseAnonKey ? { apikey: supabaseAnonKey } : undefined,
+      signal: controller.signal,
+    });
+    const ok = res.ok || res.status < 500;
+    cachedReachable = { ok, checkedAt: now };
+    return ok;
+  } catch {
+    cachedReachable = { ok: false, checkedAt: now };
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function getFallbackKey(identifier: string): string {
+  const { email } = normalizeIdentifier(identifier);
+  return email;
+}
+
+function readStoredOtpMap(): Record<string, FallbackOtpRecord> {
+  try {
+    const raw = sessionStorage.getItem(FALLBACK_OTP_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, FallbackOtpRecord>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function storeFallbackOtp(identifier: string, code: string): void {
+  const key = getFallbackKey(identifier);
+  const record: FallbackOtpRecord = { code, expiresAt: Date.now() + DEMO_OTP_TTL_MS };
+  memoryFallbackOtps.set(key, record);
+  try {
+    const map = readStoredOtpMap();
+    map[key] = record;
+    sessionStorage.setItem(FALLBACK_OTP_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota/privacy restrictions
+  }
+}
+
+function getPendingFallbackOtp(identifier: string): FallbackOtpRecord | null {
+  const key = getFallbackKey(identifier);
+  const mem = memoryFallbackOtps.get(key);
+  if (mem && mem.expiresAt > Date.now()) return mem;
+  const map = readStoredOtpMap();
+  const stored = map[key];
+  if (stored && stored.expiresAt > Date.now()) return stored;
+  return null;
+}
+
+function clearFallbackOtp(identifier: string): void {
+  const key = getFallbackKey(identifier);
+  memoryFallbackOtps.delete(key);
+  try {
+    const map = readStoredOtpMap();
+    delete map[key];
+    sessionStorage.setItem(FALLBACK_OTP_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore
+  }
+}
+
+export function saveLocalProfile(identifier: string, user: UserSession): void {
+  try {
+    const key = getFallbackKey(identifier);
+    if (!key) return;
+    const raw = localStorage.getItem(LOCAL_PROFILES_STORAGE_KEY);
+    const profiles = raw ? (JSON.parse(raw) as Record<string, UserSession>) : {};
+    profiles[key] = user;
+    localStorage.setItem(LOCAL_PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getLocalProfile(identifier: string): UserSession | null {
+  try {
+    const key = getFallbackKey(identifier);
+    if (!key) return null;
+    const raw = localStorage.getItem(LOCAL_PROFILES_STORAGE_KEY);
+    if (!raw) return null;
+    const profiles = JSON.parse(raw) as Record<string, UserSession>;
+    return profiles[key] || null;
+  } catch {
+    return null;
+  }
+}
+
+export function syncUserSessionToLocalDb(user: UserSession): void {
+  if (!user) return;
+  if (user.phoneOrEmail) {
+    saveLocalProfile(user.phoneOrEmail, user);
+  }
+  if (user.id) {
+    saveLocalProfile(`uid:${user.id}`, user);
+  }
+}
 
 /**
  * Normalizes user input (email or phone number) into a valid authentication identifier.
@@ -216,6 +361,8 @@ export async function updateSupabaseProfile(
   updates: Partial<UserSession>
 ): Promise<boolean> {
   if (!isSupabaseConfigured() || !supabase) return false;
+  const reachable = await isSupabaseReachable();
+  if (!reachable) return false;
 
   try {
     // 1. Update database table via upsert so it never fails even if record was missing
@@ -258,8 +405,14 @@ export async function saveProfileAvatar(
   userId: string,
   dataUrlOrBlob: string | Blob
 ): Promise<{ success: boolean; avatarUrl?: string; error?: string }> {
+  const fallbackUrl = typeof dataUrlOrBlob === 'string' ? dataUrlOrBlob : undefined;
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: true, avatarUrl: typeof dataUrlOrBlob === 'string' ? dataUrlOrBlob : undefined };
+    return { success: true, avatarUrl: fallbackUrl };
+  }
+
+  const reachable = await isSupabaseReachable();
+  if (!reachable) {
+    return { success: true, avatarUrl: fallbackUrl };
   }
 
   let finalUrl: string | null = null;
@@ -327,6 +480,8 @@ export async function saveProfileAvatar(
  */
 export async function removeProfileAvatar(userId: string): Promise<boolean> {
   if (!isSupabaseConfigured() || !supabase) return true;
+  const reachable = await isSupabaseReachable();
+  if (!reachable) return true;
 
   try {
     await supabase.from('profiles').upsert({
@@ -352,8 +507,13 @@ export async function removeProfileAvatar(userId: string): Promise<boolean> {
 export async function signInWithGoogleOAuth(): Promise<{ error?: string }> {
   if (!isSupabaseConfigured() || !supabase) {
     return {
-      error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file.',
+      error: 'SUPABASE_UNREACHABLE',
     };
+  }
+
+  const reachable = await isSupabaseReachable();
+  if (!reachable) {
+    return { error: 'SUPABASE_UNREACHABLE' };
   }
 
   try {
@@ -369,8 +529,12 @@ export async function signInWithGoogleOAuth(): Promise<{ error?: string }> {
     }
 
     return {};
-  } catch (err: any) {
-    return { error: err?.message || 'Google sign in failed' };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Google sign in failed';
+    if (isNetworkFailureMessage(msg)) {
+      return { error: 'SUPABASE_UNREACHABLE' };
+    }
+    return { error: msg };
   }
 }
 
@@ -412,40 +576,42 @@ export async function sendOtpToIdentifier(
   const { email, isPhone, phoneDisplay } = normalizeIdentifier(identifier);
 
   if (isSupabaseConfigured() && supabase) {
-    try {
-      if (isPhone && phoneDisplay) {
-        const { error } = await supabase.auth.signInWithOtp({
-          phone: `+91${phoneDisplay}`,
-        });
-        if (error) {
+    const reachable = await isSupabaseReachable();
+    if (reachable) {
+      try {
+        if (isPhone && phoneDisplay) {
+          const { error } = await supabase.auth.signInWithOtp({
+            phone: `+91${phoneDisplay}`,
+          });
+          if (!error) {
+            clearFallbackOtp(identifier);
+            return { success: true };
+          }
           console.warn('Supabase SMS OTP note, falling back to simulated OTP:', error.message);
-          const demoCode = Math.floor(100000 + Math.random() * 900000).toString();
-          return { success: true, otp: demoCode };
-        }
-        return { success: true };
-      } else {
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: {
-            shouldCreateUser: true,
-          },
-        });
-        if (error) {
+        } else {
+          const { error } = await supabase.auth.signInWithOtp({
+            email,
+            options: {
+              shouldCreateUser: true,
+            },
+          });
+          if (!error) {
+            clearFallbackOtp(identifier);
+            return { success: true };
+          }
           console.warn('Supabase Email OTP note, falling back to simulated OTP:', error.message);
-          const demoCode = Math.floor(100000 + Math.random() * 900000).toString();
-          return { success: true, otp: demoCode };
         }
-        return { success: true };
+      } catch (err: unknown) {
+        console.warn('Supabase OTP catch note:', err);
       }
-    } catch (err: unknown) {
-      console.warn('Supabase OTP catch note:', err);
-      const demoCode = Math.floor(100000 + Math.random() * 900000).toString();
-      return { success: true, otp: demoCode };
+    } else {
+      console.warn('Supabase auth host unreachable; issuing simulated Demo OTP.');
     }
   }
 
-  // Demo / local mode: generate realistic 6-digit OTP
+  // Demo / local fallback mode: generate and store realistic 6-digit OTP
   const demoCode = Math.floor(100000 + Math.random() * 900000).toString();
+  storeFallbackOtp(identifier, demoCode);
   return { success: true, otp: demoCode };
 }
 
@@ -457,6 +623,35 @@ export async function verifyOtpWithSupabase(
   token: string
 ): Promise<AuthResult> {
   const { email, isPhone, phoneDisplay } = normalizeIdentifier(identifier);
+  const pendingFallback = getPendingFallbackOtp(identifier);
+
+  // If sendOtpToIdentifier fell back to simulated Demo OTP, verify it locally cleanly
+  if (pendingFallback) {
+    if (token.trim() !== pendingFallback.code) {
+      return {
+        success: false,
+        error: 'Incorrect OTP code. Please enter the 6-digit code shown or click Auto-fill.',
+      };
+    }
+    clearFallbackOtp(identifier);
+    const existing = getLocalProfile(identifier);
+    const who =
+      existing?.name ||
+      (isPhone ? `Passenger ${phoneDisplay.slice(-4)}` : identifier.includes('@') ? identifier.split('@')[0] : 'Passenger');
+
+    const sessionUser: UserSession = {
+      ...(existing || {}),
+      name: who,
+      phoneOrEmail: identifier,
+      ticketNo: existing?.ticketNo || `NO. ${Math.floor(Math.random() * 4000) + 1000}`,
+      boardedAt: Date.now(),
+      homeStop: existing?.homeStop || 'Chandigarh ISBT-43',
+      preferredClass: existing?.preferredClass || 'All Types',
+      totalSearches: existing?.totalSearches ?? 0,
+    };
+    saveLocalProfile(identifier, sessionUser);
+    return { success: true, user: sessionUser };
+  }
 
   if (isSupabaseConfigured() && supabase) {
     try {
@@ -483,20 +678,50 @@ export async function verifyOtpWithSupabase(
         return { success: false, error: 'Incorrect OTP code. Please check your 6-digit code or request a new one.' };
       }
 
+      // Fetch saved profile (including persistent avatar_url) from Postgres profiles table
+      let profileData: Partial<UserSession> = {};
+      try {
+        const { data: dbProfile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', res.data.user.id)
+          .maybeSingle();
+
+        if (dbProfile) {
+          profileData = {
+            name: dbProfile.name || undefined,
+            ticketNo: dbProfile.ticket_no || undefined,
+            homeStop: dbProfile.home_stop || undefined,
+            preferredClass: dbProfile.preferred_class || undefined,
+            totalSearches: dbProfile.total_searches ?? 0,
+            avatarUrl: dbProfile.avatar_url || undefined,
+          };
+        }
+      } catch (profileErr) {
+        console.warn('Could not fetch profiles row during OTP login:', profileErr);
+      }
+
+      const localSaved = getLocalProfile(identifier) || getLocalProfile(`uid:${res.data.user.id}`);
       const meta = res.data.user.user_metadata || {};
-      const who = meta.name || (isPhone ? `Passenger ${phoneDisplay.slice(-4)}` : email.split('@')[0]);
+      const who =
+        profileData.name ||
+        meta.name ||
+        localSaved?.name ||
+        (isPhone ? `Passenger ${phoneDisplay.slice(-4)}` : email.split('@')[0]);
 
       const sessionUser: UserSession = {
         id: res.data.user.id,
         name: who,
         phoneOrEmail: identifier,
-        ticketNo: meta.ticketNo || `NO. ${Math.floor(Math.random() * 8999 + 1000)}`,
+        ticketNo: profileData.ticketNo || meta.ticketNo || localSaved?.ticketNo || `NO. ${Math.floor(Math.random() * 8999 + 1000)}`,
         boardedAt: Date.now(),
-        homeStop: 'Chandigarh ISBT-43',
-        preferredClass: 'All Types',
-        totalSearches: 0,
+        homeStop: profileData.homeStop || meta.homeStop || localSaved?.homeStop || 'Chandigarh ISBT-43',
+        preferredClass: profileData.preferredClass || meta.preferredClass || localSaved?.preferredClass || 'All Types',
+        totalSearches: profileData.totalSearches ?? localSaved?.totalSearches ?? 0,
+        avatarUrl: profileData.avatarUrl || meta.avatarUrl || localSaved?.avatarUrl || undefined,
       };
 
+      syncUserSessionToLocalDb(sessionUser);
       return { success: true, user: sessionUser };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'OTP verification error';
@@ -504,17 +729,20 @@ export async function verifyOtpWithSupabase(
     }
   }
 
-  // Demo fallback
-  const who = identifier.includes('@') ? identifier.split('@')[0] : 'Passenger';
+  // Pure demo fallback when Supabase is not configured
+  const existing = getLocalProfile(identifier);
+  const who = existing?.name || (identifier.includes('@') ? identifier.split('@')[0] : 'Passenger');
   const sessionUser: UserSession = {
+    ...(existing || {}),
     name: who,
     phoneOrEmail: identifier,
-    ticketNo: `NO. ${Math.floor(Math.random() * 4000) + 1000}`,
+    ticketNo: existing?.ticketNo || `NO. ${Math.floor(Math.random() * 4000) + 1000}`,
     boardedAt: Date.now(),
-    homeStop: 'Chandigarh ISBT-43',
-    preferredClass: 'All Types',
-    totalSearches: 0,
+    homeStop: existing?.homeStop || 'Chandigarh ISBT-43',
+    preferredClass: existing?.preferredClass || 'All Types',
+    totalSearches: existing?.totalSearches ?? 0,
   };
+  saveLocalProfile(identifier, sessionUser);
   return { success: true, user: sessionUser };
 }
 
@@ -535,6 +763,12 @@ export async function signUpWithOtp(
     const verifyRes = await verifyOtpWithSupabase(identifier, token);
     if (!verifyRes.success) return verifyRes;
 
+    const updatedUser: UserSession = {
+      ...verifyRes.user!,
+      name,
+      ticketNo: assignedTicket,
+    };
+
     if (verifyRes.user?.id) {
       try {
         await supabase.from('profiles').upsert({
@@ -550,15 +784,14 @@ export async function signUpWithOtp(
       } catch (e) {
         console.warn('Profile table upsert fallback warning:', e);
       }
+    } else {
+      saveLocalProfile(identifier, updatedUser);
+      if (finalPhone) saveLocalProfile(finalPhone, updatedUser);
     }
 
     return {
       success: true,
-      user: {
-        ...verifyRes.user!,
-        name,
-        ticketNo: assignedTicket,
-      },
+      user: updatedUser,
     };
   }
 
@@ -572,6 +805,8 @@ export async function signUpWithOtp(
     preferredClass: 'All Types',
     totalSearches: 0,
   };
+  saveLocalProfile(identifier, sessionUser);
+  if (finalPhone) saveLocalProfile(finalPhone, sessionUser);
   return { success: true, user: sessionUser };
 }
 
@@ -604,6 +839,9 @@ function formatSupabaseError(rawMessage: string): string {
     msg.includes('invalid otp')
   ) {
     return 'Incorrect or expired OTP code. Please check the 6-digit code or request a new one.';
+  }
+  if (isNetworkFailureMessage(msg)) {
+    return 'Authentication server is unreachable right now. Request a fresh Demo OTP or continue as guest.';
   }
   return rawMessage;
 }

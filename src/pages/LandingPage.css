@@ -17,7 +17,7 @@
   color: var(--ink);
   font: 400 18px/1.6 "Figtree", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100vh;
 }
 
@@ -108,7 +108,7 @@
 .stopsense-landing .b1 {
   background: var(--coral);
   color: #fff;
-  box-shadow: 0 10px 28px rgba(255,90,78,.45);
+  box-shadow: 0 10px 28px rgba(255, 90, 78, .45);
 }
 
 .stopsense-landing .b1:hover {
@@ -116,13 +116,13 @@
 }
 
 .stopsense-landing .b2 {
-  border: 2px solid rgba(255,255,255,.4);
+  border: 2px solid rgba(255, 255, 255, .4);
   color: #fff;
   background: transparent;
 }
 
 .stopsense-landing .b2:hover {
-  background: rgba(255,255,255,.12);
+  background: rgba(255, 255, 255, .12);
 }
 
 .stopsense-landing nav {
@@ -130,7 +130,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 20;
+  z-index: 50;
   padding-top: env(safe-area-inset-top, 0px);
   background: rgba(31, 26, 63, 0.98);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -142,14 +142,13 @@
   background: rgba(24, 20, 50, 0.99);
   box-shadow: 0 6px 28px rgba(0, 0, 0, 0.35);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  transform: translateZ(0);
 }
 
 .stopsense-landing nav .wrap {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 68px;
+  height: 74px;
 }
 
 .stopsense-landing .logo {
@@ -158,6 +157,16 @@
   align-items: center;
   cursor: pointer;
   transition: opacity 0.2s, transform 0.2s;
+}
+
+.stopsense-landing .landing-brand-logo svg {
+  height: 38px;
+}
+
+@media (min-width: 640px) {
+  .stopsense-landing .landing-brand-logo svg {
+    height: 50px;
+  }
 }
 
 .stopsense-landing .logo:hover {
@@ -170,34 +179,141 @@
   height: 14px;
   border-radius: 50%;
   background: var(--coral);
-  box-shadow: 0 0 0 4px rgba(255,90,78,.3);
+  box-shadow: 0 0 0 4px rgba(255, 90, 78, .3);
   animation: ss-pulse 2s infinite;
 }
 
 @keyframes ss-pulse {
   50% {
-    box-shadow: 0 0 0 9px rgba(255,90,78,0);
+    box-shadow: 0 0 0 9px rgba(255, 90, 78, 0);
   }
 }
 
 .stopsense-landing .links {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-.stopsense-landing .links a {
-  color: #DAD3F2;
-  text-decoration: none;
-  padding: 10px 12px;
-  font-weight: 500;
+.stopsense-landing .nav-rail {
   display: none;
+  position: relative;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: none;
 }
 
 @media (min-width: 760px) {
-  .stopsense-landing .links a {
-    display: block;
+  .stopsense-landing .nav-rail {
+    display: inline-flex;
   }
+}
+
+.stopsense-landing .nav-limelight {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--coral), var(--sun));
+  box-shadow: 0 0 8px rgba(255, 176, 32, 0.52), 0 0 3px rgba(255, 90, 78, 0.38);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+  z-index: 0;
+}
+
+.stopsense-landing .nav-rail-item {
+  position: relative;
+  z-index: 1;
+  color: #DAD3F2;
+  text-decoration: none;
+  padding: 10px 11px;
+  font-size: 14.5px;
+  font-weight: 500;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: color 0.22s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stopsense-landing .nav-rail-item:hover,
+.stopsense-landing .nav-rail-item.is-hovered {
+  color: #FFFFFF;
+}
+
+.stopsense-landing .nav-rail-item.is-active {
+  color: #FFFFFF;
+  font-weight: 700;
+  text-shadow: 0 0 14px rgba(255, 176, 32, 0.32);
+}
+
+.stopsense-landing .nav-rail-item:active {
+  transform: scale(0.95);
+}
+
+.stopsense-landing .landing-mobile-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.stopsense-landing .landing-mobile-menu-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@media (min-width: 760px) {
+
+  .stopsense-landing .landing-mobile-menu-btn,
+  .stopsense-landing .landing-mobile-drawer {
+    display: none;
+  }
+}
+
+.stopsense-landing .landing-mobile-drawer {
+  background: rgba(24, 20, 50, 0.99);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 10px 0 14px;
+}
+
+.stopsense-landing .landing-mobile-drawer-inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stopsense-landing .landing-mobile-drawer-inner button {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #F6F1FF;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.stopsense-landing .landing-mobile-drawer-inner button:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 176, 32, 0.45);
 }
 
 .stopsense-landing .links .btn {
@@ -208,7 +324,7 @@
   gap: 8px;
   color: #fff;
   background: linear-gradient(135deg, var(--coral), #B8338A);
-  box-shadow: 0 6px 20px rgba(255,90,78,.45), inset 0 1px 0 rgba(255,255,255,.35);
+  box-shadow: 0 6px 20px rgba(255, 90, 78, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
   position: relative;
   overflow: hidden;
 }
@@ -224,14 +340,14 @@
 }
 
 .stopsense-landing .links .btn:hover {
-  box-shadow: 0 10px 28px rgba(255,90,78,.6), inset 0 1px 0 rgba(255,255,255,.4);
+  box-shadow: 0 10px 28px rgba(255, 90, 78, .6), inset 0 1px 0 rgba(255, 255, 255, .4);
 }
 
 .stopsense-landing .links .btn:after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.4) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .4) 50%, transparent 70%);
   transform: translateX(-130%);
   animation: ss-shine 3.6s 1.5s infinite;
 }
@@ -264,6 +380,16 @@
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.38);
+}
+
+.stopsense-landing .landing-theme-toggle-btn.is-day:hover {
+  border-color: rgba(255, 176, 32, 0.55);
+  box-shadow: 0 0 16px rgba(255, 176, 32, 0.24);
+}
+
+.stopsense-landing .landing-theme-toggle-btn.is-night:hover {
+  border-color: rgba(165, 180, 252, 0.55);
+  box-shadow: 0 0 16px rgba(129, 140, 248, 0.26);
 }
 
 .stopsense-landing .landing-theme-toggle-btn .theme-mode-label {
@@ -310,9 +436,9 @@
 }
 
 .stopsense-landing .hero {
-  background: radial-gradient(900px 500px at 90% 90%, rgba(255,90,78,.5), transparent 60%), radial-gradient(600px 400px at 0 0, rgba(255,176,32,.2), transparent 60%), linear-gradient(160deg, #1F1A3F, #3B1D63);
+  background: radial-gradient(900px 500px at 90% 90%, rgba(255, 90, 78, .5), transparent 60%), radial-gradient(600px 400px at 0 0, rgba(255, 176, 32, .2), transparent 60%), linear-gradient(160deg, #1F1A3F, #3B1D63);
   color: #fff;
-  padding: 130px 0 90px;
+  padding: 120px 0 80px;
   position: relative;
   overflow: hidden;
   transition: background 0.3s ease, color 0.3s ease;
@@ -350,19 +476,75 @@
 }
 
 .stopsense-landing .fl {
-  --o: -30px;
+  --o: -66px;
   position: absolute;
   z-index: 4;
-  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.98);
   color: #1F1A3F;
-  font-weight: 700;
-  font-size: 13px;
-  border-radius: 99px;
-  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  padding: 7px 14px;
   white-space: nowrap;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, .35);
-  transform: translateZ(90px);
+  box-shadow: 0 12px 28px rgba(14, 10, 36, 0.28), 0 2px 6px rgba(14, 10, 36, 0.12);
+  transform: translateZ(90px) rotate(-3deg);
   animation: ss-fl 5s ease-in-out infinite;
+}
+
+[data-theme="light"] .stopsense-landing .fl {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(35, 31, 61, 0.08);
+  box-shadow: 0 10px 26px rgba(35, 31, 61, 0.11), 0 2px 5px rgba(35, 31, 61, 0.05);
+}
+
+.stopsense-landing .fl-svg {
+  flex-shrink: 0;
+}
+
+.stopsense-landing .fl-stop .fl-svg {
+  color: #FF5A4E;
+}
+
+.stopsense-landing .fl-fare .fl-svg {
+  color: #0D9488;
+}
+
+.stopsense-landing .fl-speed .fl-svg {
+  color: #D97706;
+}
+
+.stopsense-landing .fl-k {
+  font-size: 12px;
+  font-weight: 500;
+  color: #7A7392;
+  line-height: 1;
+}
+
+.stopsense-landing .fl-dot {
+  color: #B4ADC9;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.stopsense-landing .fl-v {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1F1A3F;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stopsense-landing .fl-v-fare {
+  color: #0F766E;
+}
+
+@media (max-width: 1080px) {
+  .stopsense-landing .fl {
+    --o: -38px;
+  }
 }
 
 .stopsense-landing .fl.l {
@@ -370,19 +552,25 @@
 }
 
 .stopsense-landing .fl.r {
-  right: var(--o);
+  right: -76px;
+}
+
+@media (max-width: 1080px) {
+  .stopsense-landing .fl.r {
+    right: -46px;
+  }
 }
 
 @keyframes ss-fl {
   50% {
-    transform: translateZ(90px) translateY(-10px);
+    transform: translateZ(90px) rotate(-3deg) translateY(-6px);
   }
 }
 
 @media (max-width: 520px) {
   .stopsense-landing .fl {
     --o: -8px;
-    font-size: 12px;
+    padding: 6px 12px;
   }
 }
 
@@ -405,8 +593,8 @@
 
 [data-theme="light"] .stopsense-landing .hero {
   background: radial-gradient(900px 500px at 90% 90%, rgba(255, 90, 78, 0.16), transparent 60%),
-              radial-gradient(600px 400px at 0 0, rgba(255, 176, 32, 0.2), transparent 60%),
-              linear-gradient(160deg, #FFF5EC, #FDE6D2);
+    radial-gradient(600px 400px at 0 0, rgba(255, 176, 32, 0.2), transparent 60%),
+    linear-gradient(160deg, #FFF5EC, #FDE6D2);
   color: #231F3D;
 }
 
@@ -424,9 +612,26 @@
 }
 
 [data-theme="light"] .stopsense-landing .tag {
-  background: linear-gradient(#FFF0E2, #FFF0E2) padding-box, linear-gradient(90deg, var(--coral), var(--sun), var(--coral)) border-box;
-  color: #231F3D;
-  box-shadow: 0 8px 24px rgba(255, 90, 78, 0.16);
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 90, 78, 0.18);
+  color: #463F63;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 8px 24px rgba(35, 31, 61, 0.08);
+}
+
+[data-theme="light"] .stopsense-landing .tag:hover {
+  background: #FFFFFF;
+  border-color: rgba(255, 90, 78, 0.34);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 12px 28px rgba(35, 31, 61, 0.11);
+}
+
+[data-theme="light"] .stopsense-landing .tag-label-em {
+  color: #C93227;
+  background: linear-gradient(135deg, rgba(255, 90, 78, 0.12), rgba(255, 176, 32, 0.14));
+  border-color: rgba(255, 90, 78, 0.22);
+}
+
+[data-theme="light"] .stopsense-landing .tag-emblem {
+  border-color: rgba(31, 26, 63, 0.12);
 }
 
 [data-theme="light"] .stopsense-landing .b2 {
@@ -456,7 +661,12 @@
 
 @media (min-width: 860px) {
   .stopsense-landing .hero .wrap {
-    grid-template-columns: 1.1fr .9fr;
+    grid-template-columns: 1.15fr .85fr;
+    gap: 44px;
+  }
+
+  .stopsense-landing .hero .wrap>div:first-child {
+    margin-top: -10px;
   }
 }
 
@@ -464,79 +674,71 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: "DM Mono", monospace;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: .14em;
-  color: #fff;
-  padding: 9px 20px;
-  border-radius: 99px;
-  margin-bottom: 20px;
+  font-family: "Plus Jakarta Sans", "Figtree", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(246, 243, 255, 0.88);
+  padding: 5px 7px 5px 6px;
+  border-radius: 999px;
+  margin-bottom: 14px;
   position: relative;
-  overflow: hidden;
-  border: 2px solid transparent;
-  background: linear-gradient(#2B2152, #2B2152) padding-box, linear-gradient(90deg, var(--coral), var(--sun), var(--coral)) border-box;
-  background-size: auto, 200% 100%;
-  box-shadow: 0 8px 26px rgba(255,90,78,.28);
-  animation: ss-rise .8s both, ss-flow 4s linear infinite;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 14, 42, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(8, 5, 22, 0.32);
+  animation: ss-rise .8s both;
+  transition: background .22s ease, border-color .22s ease, box-shadow .22s ease, transform .22s ease;
 }
 
-.stopsense-landing .tag b {
-  color: var(--sun);
-  font-weight: 700;
-  font-size: 17px;
+.stopsense-landing .tag:hover {
+  background: rgba(24, 19, 54, 0.72);
+  border-color: rgba(255, 176, 32, 0.36);
+  transform: translateY(-1px);
+}
+
+.stopsense-landing .tag-emblem {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #1F1A3F;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(10, 6, 30, 0.28);
+}
+
+.stopsense-landing .tag-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stopsense-landing .tag-label {
   line-height: 1;
-  display: inline-block;
-  margin: 0 4px;
-  vertical-align: middle;
-  transition: transform .3s;
 }
 
-.stopsense-landing .tag:hover b {
-  transform: translateX(4px);
+.stopsense-landing .tag-label-em {
+  color: #FFD166;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 90, 78, 0.2), rgba(255, 176, 32, 0.18));
+  border: 1px solid rgba(255, 176, 32, 0.28);
 }
 
-.stopsense-landing .tag .td {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--coral);
-  box-shadow: 0 0 0 0 rgba(255,90,78,.7);
-  animation: ss-ping 1.8s infinite;
+.stopsense-landing .tag-route-svg {
+  flex-shrink: 0;
+  transition: transform .22s ease;
 }
 
-.stopsense-landing .tag:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%);
-  transform: translateX(-130%);
-  animation: ss-shine 4s 1s infinite;
-}
-
-@keyframes ss-flow {
-  to {
-    background-position: 0 0, 200% 0;
-  }
-}
-
-@keyframes ss-ping {
-  70% {
-    box-shadow: 0 0 0 9px rgba(255,90,78,0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255,90,78,0);
-  }
-}
-
-@keyframes ss-shine {
-  40%, 100% {
-    transform: translateX(130%);
-  }
+.stopsense-landing .tag:hover .tag-route-svg {
+  transform: translateX(2px);
 }
 
 .stopsense-landing .hero h1 {
-  font-size: clamp(42px, 9.5vw, 80px);
+  font-size: clamp(46px, 9.5vw, 88px);
+  line-height: 1.14;
   animation: ss-rise .8s .08s both;
 }
 
@@ -544,6 +746,8 @@
   font-style: normal;
   color: var(--sun);
   position: relative;
+  display: inline-block;
+  margin: 0 0.05em;
   white-space: nowrap;
 }
 
@@ -552,8 +756,8 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -4px;
-  height: 6px;
+  bottom: -6px;
+  height: 5px;
   border-radius: 3px;
   background: var(--coral);
   transform-origin: 0;
@@ -567,18 +771,24 @@
 }
 
 .stopsense-landing .hero p.lead {
-  font-size: 20px;
+  font-size: clamp(18px, 2vw, 22px);
   color: #DAD3F2;
-  max-width: 34ch;
-  margin: 20px 0 28px;
+  max-width: 36ch;
+  margin: 16px 0 24px;
   animation: ss-rise .8s .18s both;
 }
 
 .stopsense-landing .cta {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
   animation: ss-rise .8s .28s both;
+}
+
+.stopsense-landing .cta .btn {
+  min-height: 54px;
+  padding: 0 28px;
+  font-size: 16.5px;
 }
 
 @keyframes ss-rise {
@@ -608,14 +818,14 @@
     padding: 14px;
     border: 3px solid rgba(255, 255, 255, .2);
     box-shadow: 0 40px 80px rgba(0, 0, 0, .45);
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(4deg);
+    transform: rotate(3.5deg);
     animation: ss-rise 1s .3s both, ss-bob 6s 1.3s ease-in-out infinite;
   }
 }
 
 @keyframes ss-bob {
   50% {
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(2deg) translateY(-14px);
+    transform: rotate(2.5deg) translateY(-10px);
   }
 }
 
@@ -673,13 +883,13 @@
   grid-template-rows: 1fr;
 }
 
-.stopsense-landing .more > div {
+.stopsense-landing .more>div {
   overflow: hidden;
   font-size: 12px;
   color: var(--muted);
 }
 
-.stopsense-landing .more > div > span {
+.stopsense-landing .more>div>span {
   display: block;
   padding-top: 8px;
 }
@@ -711,11 +921,13 @@
 }
 
 .stopsense-landing .chip {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
   font-weight: 700;
   border-radius: 99px;
-  padding: 1px 9px;
+  padding: 3px 9px;
   margin: 6px 4px 0 0;
   background: var(--bg);
 }
@@ -726,7 +938,7 @@
 }
 
 .stopsense-landing .chip.g {
-  background: rgba(110,100,230,.2);
+  background: rgba(110, 100, 230, .2);
 }
 
 .stopsense-landing .mini:nth-child(2) {
@@ -779,7 +991,7 @@
 }
 
 /* Fallback for simple div container */
-.stopsense-landing .mq > div:not(.mq-track) {
+.stopsense-landing .mq>div:not(.mq-track) {
   display: inline-block;
   white-space: nowrap;
   animation: ss-mq 58s linear infinite;
@@ -790,6 +1002,7 @@
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
@@ -813,6 +1026,7 @@
 
 .stopsense-landing section {
   padding: 84px 0;
+  scroll-margin-top: 96px;
 }
 
 .stopsense-landing h2 {
@@ -821,12 +1035,33 @@
 }
 
 .stopsense-landing .kick {
-  font-family: "DM Mono", monospace;
-  font-size: 13px;
-  letter-spacing: .14em;
-  color: var(--coral2);
-  font-weight: 500;
-  margin-bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-family: "Plus Jakarta Sans", "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(13px, 1.5vw, 15px);
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  padding: 6px 15px 6px 12px;
+  border-radius: 3px 10px 10px 3px;
+  border-left: 3.5px solid #FF5A4E;
+  color: #C93227;
+  background: linear-gradient(90deg, rgba(255, 90, 78, 0.14), rgba(255, 176, 32, 0.04) 82%, transparent);
+  margin-bottom: 14px;
+}
+
+[data-theme="dark"] .stopsense-landing .kick {
+  color: #FF948A;
+  border-left-color: #FF6B5F;
+  background: linear-gradient(90deg, rgba(255, 90, 78, 0.22), rgba(255, 176, 32, 0.05) 85%, transparent);
+}
+
+.stopsense-landing .race .kick {
+  color: #FFD166;
+  border-left-color: #FFB020;
+  background: linear-gradient(90deg, rgba(255, 176, 32, 0.22), rgba(255, 90, 78, 0.05) 85%, transparent);
 }
 
 .stopsense-landing .lede {
@@ -898,107 +1133,241 @@
 
 .stopsense-landing .feats {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .stopsense-landing .f {
+  position: relative;
+  overflow: hidden;
   background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 18px;
-  padding: 18px 20px;
-  box-shadow: 0 2px 0 var(--line);
-  transition: transform .3s, box-shadow .3s;
+  padding: 22px 22px 24px;
+  box-shadow: 0 4px 16px rgba(31, 26, 63, 0.04);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Subtle top highlight and clean perimeter without clipped edge bars */
+[data-theme="dark"] .stopsense-landing .f {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px rgba(8, 5, 22, 0.28);
 }
 
 .stopsense-landing .f:hover {
-  transform: translateY(-6px) rotate(-.6deg);
-  box-shadow: 0 18px 36px rgba(31,26,63,.16);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 34px rgba(31, 26, 63, 0.09);
 }
 
-.stopsense-landing .f .ic {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: var(--sunbg);
-  margin-bottom: 12px;
+[data-theme="dark"] .stopsense-landing .f:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 38px rgba(8, 5, 22, 0.42);
 }
 
-.stopsense-landing .f .ic svg {
-  width: 20px;
-  height: 20px;
-  transition: transform 0.3s;
+.stopsense-landing .f.f-coral:hover {
+  border-color: rgba(255, 90, 78, 0.42);
 }
 
-.stopsense-landing .f:hover .ic svg {
-  transform: scale(1.15);
+.stopsense-landing .f.f-teal:hover {
+  border-color: rgba(13, 148, 136, 0.42);
+}
+
+.stopsense-landing .f.f-amber:hover {
+  border-color: rgba(217, 119, 6, 0.42);
+}
+
+.stopsense-landing .f.f-indigo:hover {
+  border-color: rgba(79, 70, 229, 0.42);
+}
+
+.stopsense-landing .f.f-emerald:hover {
+  border-color: rgba(5, 150, 105, 0.42);
+}
+
+.stopsense-landing .f.f-plum:hover {
+  border-color: rgba(139, 92, 246, 0.42);
+}
+
+.stopsense-landing .f.f-slate:hover {
+  border-color: rgba(11, 143, 130, 0.42);
+}
+
+[data-theme="dark"] .stopsense-landing .f:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 16px 34px rgba(6, 4, 18, 0.45);
+}
+
+.stopsense-landing .f-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.stopsense-landing .f-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  transition: transform .25s ease;
+}
+
+.stopsense-landing .f:hover .f-glyph {
+  transform: translateY(-2px) scale(1.04);
 }
 
 .stopsense-landing .f h3 {
-  font-size: 20px;
-  margin-bottom: 6px;
+  font-size: 19px;
+  font-weight: 800;
+  margin-bottom: 8px;
+  line-height: 1.22;
 }
 
 .stopsense-landing .f p {
-  font-size: 15px;
+  font-size: 14.5px;
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.58;
+  margin: 0;
+}
+
+.stopsense-landing .f-route-strip {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stopsense-landing .f-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.stopsense-landing .f-node i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--coral);
+}
+
+.stopsense-landing .f-dash {
+  flex: 1;
+  min-width: 12px;
+  max-width: 32px;
+  height: 1.5px;
+  background: repeating-linear-gradient(90deg, var(--coral) 0 4px, transparent 4px 8px);
+  opacity: 0.45;
+}
+
+.stopsense-landing .f-foot {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.stopsense-landing .f-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--teal);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: gap .2s ease, opacity .2s ease;
+}
+
+.stopsense-landing .f-link-btn:hover {
+  gap: 9px;
+  text-decoration: underline;
+}
+
+/* Crisp borderless editorial typographic tags replacing pastel pill bubbles */
+.stopsense-landing .f-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "Plus Jakarta Sans", "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.stopsense-landing .f-tag-live {
+  color: var(--teal);
+}
+
+.stopsense-landing .f-tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+
+.stopsense-landing .f-tag-muted {
+  color: var(--muted);
+}
+
+.stopsense-landing .f-tag-soon {
+  color: var(--coral2);
 }
 
 @media (min-width: 640px) {
   .stopsense-landing .feats {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, 1fr);
     gap: 16px;
   }
 
   .stopsense-landing .f {
-    border-radius: 22px;
-    padding: 24px;
+    border-radius: 20px;
+    padding: 26px;
   }
 
-  .stopsense-landing .f .ic {
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-    margin-bottom: 14px;
-  }
-
-  .stopsense-landing .f .ic svg {
-    width: 24px;
-    height: 24px;
+  .stopsense-landing .f.soon,
+  .stopsense-landing .f.f-full {
+    grid-column: 1 / -1;
   }
 
   .stopsense-landing .f h3 {
-    font-size: 22px;
-    margin-bottom: 6px;
+    font-size: 20px;
   }
 
   .stopsense-landing .f p {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.6;
   }
 }
 
 @media (min-width: 960px) {
   .stopsense-landing .feats {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(6, 1fr);
   }
-}
 
-.stopsense-landing .f.soon .ic {
-  background: var(--tealbg);
-}
+  .stopsense-landing .f {
+    grid-column: span 2;
+  }
 
-.stopsense-landing .soonb {
-  font-family: "DM Mono", monospace;
-  font-size: 11px;
-  letter-spacing: .1em;
-  background: var(--tealbg);
-  color: var(--teal);
-  border-radius: 99px;
-  padding: 2px 10px;
-  margin-left: 6px;
-  vertical-align: middle;
+  .stopsense-landing .f.f-wide,
+  .stopsense-landing .f.soon {
+    grid-column: span 3;
+  }
+
+  .stopsense-landing .f.f-full {
+    grid-column: 1 / -1;
+  }
 }
 
 .stopsense-landing .race {
@@ -1047,21 +1416,23 @@
   color: #FFFFFF !important;
 }
 
-.stopsense-landing .track .t span:first-child {
+.stopsense-landing .track .t>span:first-child {
   color: #FFFFFF !important;
   font-weight: 700;
 }
 
-.stopsense-landing .track .t span:last-child {
-  font-family: "DM Mono", monospace;
-  font-weight: 600;
+.stopsense-landing .track .t>span:last-child {
+  font-family: "Plus Jakarta Sans", "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   color: var(--sun) !important;
 }
 
 .stopsense-landing .rail {
   height: 10px;
   border-radius: 5px;
-  background: rgba(255,255,255,.12);
+  background: rgba(255, 255, 255, .12);
   position: relative;
 }
 
@@ -1071,32 +1442,48 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255,255,255,.5);
+  background: rgba(255, 255, 255, .5);
   transform: translateY(-50%);
+}
+
+.stopsense-landing .track .t .race-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stopsense-landing .race-ico {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .stopsense-landing .rail b {
   position: absolute;
   left: 0;
   top: 50%;
-  width: 26px;
+  width: 44px;
   height: 26px;
-  margin: -13px 0 0 0;
-  border-radius: 50%;
+  margin: -14px 0 0 0;
+  border-radius: 0;
   display: grid;
   place-items: center;
-  font-size: 15px;
-  background: var(--coral);
-  box-shadow: 0 0 0 6px rgba(255,90,78,.25);
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 10px rgba(255, 90, 78, 0.35));
 }
 
 .stopsense-landing .slow b {
-  background: var(--sun);
-  box-shadow: 0 0 0 6px rgba(255,176,32,.25);
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 10px rgba(255, 176, 32, 0.35));
 }
 
 .stopsense-landing .race.go .fast b {
-  animation: ss-run 3s cubic-bezier(.5,0,.3,1) forwards;
+  animation: ss-run 3s cubic-bezier(.5, 0, .3, 1) forwards;
 }
 
 .stopsense-landing .race.go .slow b {
@@ -1105,7 +1492,7 @@
 
 @keyframes ss-run {
   to {
-    left: calc(100% - 26px);
+    left: calc(100% - 44px);
   }
 }
 
@@ -1217,9 +1604,9 @@
 
 .stopsense-landing .rv {
   opacity: 0;
-  transform: translateY(34px);
-  transition: opacity .7s, transform .7s cubic-bezier(.2,.9,.3,1);
-  transition-delay: calc(var(--d, 0) * 90ms);
+  transform: translateY(22px);
+  transition: opacity .42s ease, transform .42s cubic-bezier(.2, .9, .3, 1);
+  transition-delay: calc(var(--d, 0) * 60ms);
 }
 
 .stopsense-landing .rv.in {
@@ -1228,6 +1615,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .stopsense-landing *:not(.mq-track):not(.mq-slide):not(.mq span):not(.mq *),
   .stopsense-landing *:not(.mq-track):not(.mq-slide):not(.mq span):not(.mq *):before,
   .stopsense-landing *:not(.mq-track):not(.mq-slide):not(.mq span):not(.mq *):after {
@@ -1235,18 +1623,22 @@
     transition-duration: .01ms !important;
     transition-delay: 0s !important;
   }
+
   .stopsense-landing .mq-track,
-  .stopsense-landing .mq > div:not(.mq-track) {
+  .stopsense-landing .mq>div:not(.mq-track) {
     animation: ss-mq 75s linear infinite !important;
   }
+
   .stopsense-landing .rv {
     opacity: 1;
     transform: none;
   }
+
   .stopsense-landing .phone {
     transform: rotate(3deg);
   }
+
   .stopsense-landing .race .rail b {
-    left: calc(100% - 26px);
+    left: calc(100% - 44px);
   }
 }

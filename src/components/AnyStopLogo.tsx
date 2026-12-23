@@ -38,7 +38,7 @@ export const AnyStopLogo: React.FC<AnyStopLogoProps> = ({
       >
         <svg
           viewBox="0 0 248 72"
-          className={`w-auto ${svgHeight ? '' : 'h-[28px] sm:h-[38px]'}`}
+          className={`w-auto ${svgHeight ? '' : 'h-[34px] sm:h-[46px]'}`}
           style={svgHeight ? { height: svgHeight } : undefined}
           fill="none"
         >

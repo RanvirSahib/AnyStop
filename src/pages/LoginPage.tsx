@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 import { useAuth, UserSession } from '../context/AuthContext';
+import { getLocalProfile } from '../services/authService';
 import { useTheme } from '../context/ThemeContext';
 import { AnyStopLogo } from '../components/AnyStopLogo';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { SupportBarcodeStrip } from '../components/SupportBarcodeStrip';
+import { useLanguage } from '../context/LanguageContext';
 import './LoginPage.css';
 
 export const LoginPage: React.FC = () => {
@@ -17,11 +21,17 @@ export const LoginPage: React.FC = () => {
     isSupabaseActive
   } = useAuth();
   const { darkMode, toggleDarkMode } = useTheme();
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    document.title = t('title.login');
+  }, [t]);
 
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [ticketNoLogin] = useState<string>(() => "NO. " + String(Math.floor(Math.random() * 4000) + 1000));
   const [ticketNoSignup] = useState<string>(() => "NO. " + String(Math.floor(Math.random() * 4000) + 5000));
-  const [animStep, setAnimStep] = useState<number>(0);
+  const loginCardRef = useRef<HTMLDivElement>(null);
+  const signupCardRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
   const [identifier, setIdentifier] = useState('');
@@ -77,10 +87,21 @@ export const LoginPage: React.FC = () => {
     return () => clearInterval(t);
   }, [loginOtpCountdown]);
 
+  useEffect(() => {
+    if (loginCardRef.current) {
+      (loginCardRef.current as HTMLDivElement & { inert: boolean }).inert = mode !== 'in';
+    }
+    if (signupCardRef.current) {
+      (signupCardRef.current as HTMLDivElement & { inert: boolean }).inert = mode !== 'up';
+    }
+  }, [mode]);
+
   const switchMode = (newMode: 'in' | 'up') => {
     if (newMode === mode) return;
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setMode(newMode);
-    setAnimStep((prev) => prev + 1);
     setBadName(false);
     setBadId(false);
     setBadEmail(false);
@@ -169,7 +190,7 @@ export const LoginPage: React.FC = () => {
             setOtpNotice(`Demo 6-digit OTP: ${res.otp}`);
           } else {
             setDemoOtp(null);
-            setOtpNotice(`Verification 6-digit OTP sent to ${targetId} (Valid for 10 minutes). Check your email inbox & spam.`);
+            setOtpNotice(`OTP sent to ${targetId}. Check inbox or spam (valid 10m).`);
           }
         } else {
           setServerError(res.error || 'Failed to send OTP. Please try again.');
@@ -197,7 +218,7 @@ export const LoginPage: React.FC = () => {
             setLoginOtpNotice(`Demo 6-digit OTP: ${res.otp}`);
           } else {
             setLoginDemoOtp(null);
-            setLoginOtpNotice(`Verification 6-digit OTP sent to ${id} (Valid for 10 minutes). Check your email inbox & spam.`);
+            setLoginOtpNotice(`OTP sent to ${id}. Check inbox or spam (valid 10m).`);
           }
         } else {
           setServerError(res.error || 'Failed to send OTP. Please try again.');
@@ -394,27 +415,39 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     setServerError(null);
 
+    const completeDemoGoogleLogin = () => {
+      const savedGoogleProfile = getLocalProfile('commuter@gmail.com');
+      const demoGoogleUser: UserSession = {
+        ...(savedGoogleProfile || {}),
+        name: savedGoogleProfile?.name || 'Google Commuter',
+        phoneOrEmail: 'commuter@gmail.com',
+        ticketNo: savedGoogleProfile?.ticketNo || `NO. ${Math.floor(Math.random() * 8999 + 1000)}`,
+        boardedAt: Date.now(),
+        homeStop: savedGoogleProfile?.homeStop || 'Chandigarh ISBT-43',
+        preferredClass: savedGoogleProfile?.preferredClass || 'All Types',
+        totalSearches: savedGoogleProfile?.totalSearches ?? 0,
+      };
+      board(demoGoogleUser.name, false, demoGoogleUser);
+      setIsSubmitting(false);
+    };
+
     try {
       if (isSupabaseActive) {
         const { error } = await signInWithGoogleAuth();
+        if (error === 'SUPABASE_UNREACHABLE') {
+          completeDemoGoogleLogin();
+          return;
+        }
         if (error) {
           setServerError(error);
           setIsSubmitting(false);
         }
       } else {
-        const demoGoogleUser: UserSession = {
-          name: 'Google Commuter',
-          phoneOrEmail: 'commuter@gmail.com',
-          ticketNo: `NO. ${Math.floor(Math.random() * 8999 + 1000)}`,
-          boardedAt: Date.now(),
-          homeStop: 'Chandigarh ISBT-43',
-          preferredClass: 'All Types',
-          totalSearches: 0,
-        };
-        board('Google Commuter', false, demoGoogleUser);
+        completeDemoGoogleLogin();
       }
-    } catch (err: any) {
-      setServerError(err?.message || 'Google sign in failed. Please try again.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Google sign in failed. Please try again.';
+      setServerError(msg);
       setIsSubmitting(false);
     }
   };
@@ -424,13 +457,13 @@ export const LoginPage: React.FC = () => {
       <div className="stage">
         <div className="topbar">
           <div
-            className="logo cursor-pointer shrink-0"
-            onClick={() => navigate('/')}
-            title="AnyStop Home"
+            className="logo shrink-0"
+            title="AnyStop"
           >
-            <AnyStopLogo variant="navbar" animated={true} height="32px" />
+            <AnyStopLogo variant="navbar" animated={true} className="login-brand-logo" />
           </div>
           <div className="topbar-actions">
+            <LanguageSwitcher variant="dark" />
             <button
               type="button"
               onClick={(e) => toggleDarkMode(e)}
@@ -452,20 +485,23 @@ export const LoginPage: React.FC = () => {
               className="back"
               onClick={() => navigate('/')}
             >
-              ← Back&nbsp;<span className="hidden sm:inline">to landing page</span>
+              {t('login.backPrefix')}
             </button>
           </div>
         </div>
 
-        <div className={`ticket-stack ${isTorn ? 'tear' : ''}`}>
-          {/* TICKET 1: LOGIN */}
+        <div
+          className={`ticket-flip-scene ${isTorn ? 'tear' : ''}`}
+        >
+          <div className={`ticket-flipper ${mode === 'up' ? 'flipped' : ''}`}>
+          {/* TICKET 1: LOGIN (Front Face) */}
           <div
-            key={`ticket-login-${animStep}`}
+            ref={loginCardRef}
             className={`ticket ticket-login ${mode === 'in' ? 'ticket-front' : 'ticket-back'} ${
-              animStep === 0 ? '' : mode === 'in' ? 'deal-to-top' : 'drop-to-back'
-            } ${isTorn && mode === 'in' ? 'tear' : ''}`}
+              isTorn && mode === 'in' ? 'tear' : ''
+            }`}
             id="ticket-login"
-            onClick={mode === 'up' ? () => switchMode('in') : undefined}
+            aria-hidden={mode !== 'in'}
           >
             <div className="main">
               <div className="form" id="form-login">
@@ -477,8 +513,8 @@ export const LoginPage: React.FC = () => {
                   <div className="l" />
                   <span>ANYWHERE</span>
                 </div>
-                <h1>Welcome back, traveller</h1>
-                <p className="sub">Log in to save your favourite routes.</p>
+                <h1>{t('login.welcomeTitle')}</h1>
+                <p className="sub">{t('login.welcomeSub')}</p>
 
                 <div
                   className="seg"
@@ -496,7 +532,7 @@ export const LoginPage: React.FC = () => {
                       switchMode('in');
                     }}
                   >
-                    Log in
+                    {t('login.tabIn')}
                   </button>
                   <button
                     type="button"
@@ -508,7 +544,7 @@ export const LoginPage: React.FC = () => {
                       switchMode('up');
                     }}
                   >
-                    Sign up
+                    {t('login.tabUp')}
                   </button>
                 </div>
 
@@ -519,14 +555,14 @@ export const LoginPage: React.FC = () => {
                   onSubmit={(e) => handleSubmit(e, 'in')}
                 >
                   <label className={`fld ${badId ? 'bad' : ''}`} id="fe-login">
-                    <span>EMAIL OR PHONE</span>
+                    <span>{t('login.emailOrPhoneLabel')}</span>
                     <div className="inp">
                       <input
                         id="id-login"
                         autoComplete="username"
                         inputMode="email"
                         maxLength={100}
-                        placeholder="you@example.com or 10-digit phone"
+                        placeholder={t('login.emailOrPhonePlaceholder')}
                         value={identifier}
                         readOnly={mode !== 'in'}
                         tabIndex={mode === 'in' ? 0 : -1}
@@ -536,15 +572,12 @@ export const LoginPage: React.FC = () => {
                         }}
                       />
                     </div>
-                    <div className="msg">Enter a valid email or 10-digit phone number.</div>
+                    <div className="msg">{t('login.emailOrPhoneErr')}</div>
                   </label>
 
                   <label className={`fld ${badLoginOtp ? 'bad' : ''}`} id="fotp-login">
                     <div className="fld-label-row">
-                      <span>ONE-TIME PASSWORD (OTP)</span>
-                      {loginOtpSent && loginOtpCountdown > 0 && (
-                        <span className="otp-countdown-text">Resend in {loginOtpCountdown}s</span>
-                      )}
+                      <span>{t('login.otpUpper')}</span>
                     </div>
                     <div className="inp otp-inp">
                       <input
@@ -554,7 +587,7 @@ export const LoginPage: React.FC = () => {
                         pattern="[0-9]*"
                         maxLength={6}
                         autoComplete="one-time-code"
-                        placeholder={loginOtpSent ? "Enter 6-digit OTP" : "Click 'Send OTP'"}
+                        placeholder={loginOtpSent ? t('login.otpPhReady') : t('login.otpPhIdle')}
                         value={loginOtp}
                         readOnly={mode !== 'in'}
                         tabIndex={mode === 'in' ? 0 : -1}
@@ -574,7 +607,7 @@ export const LoginPage: React.FC = () => {
                           handleSendOtp('in');
                         }}
                       >
-                        {isSendingLoginOtp ? 'Sending...' : loginOtpCountdown > 0 ? `${loginOtpCountdown}s` : loginOtpSent ? 'Resend' : 'Send OTP'}
+                        {isSendingLoginOtp ? t('login.sending') : loginOtpCountdown > 0 ? `${loginOtpCountdown}s` : loginOtpSent ? t('login.resendShort') : t('login.sendOtp')}
                       </button>
                     </div>
                     <div className="msg">{loginOtpErrorMsg}</div>
@@ -598,23 +631,6 @@ export const LoginPage: React.FC = () => {
                     </div>
                   )}
 
-                  {loginOtpSent && (
-                    <div className="resend-otp-inline login-resend-standalone">
-                      <span className="resend-otp-hint">Didn't get code?</span>
-                      <button
-                        type="button"
-                        className="resend-otp-link"
-                        disabled={loginOtpCountdown > 0 || isSendingLoginOtp}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSendOtp('in');
-                        }}
-                      >
-                        {isSendingLoginOtp ? 'Sending...' : loginOtpCountdown > 0 ? `Resend in ${loginOtpCountdown}s` : 'Resend OTP'}
-                      </button>
-                    </div>
-                  )}
-
                   {serverError && mode === 'in' && (
                     <div className="login-server-error-banner" role="alert">
                       <span>⚠️</span>
@@ -622,7 +638,7 @@ export const LoginPage: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="barcode" aria-hidden="true" />
+                  <SupportBarcodeStrip />
                 </form>
               </div>
 
@@ -631,14 +647,14 @@ export const LoginPage: React.FC = () => {
                   <circle cx="50" cy="50" r="44" />
                   <path d="M30 52l14 14 27-30" />
                 </svg>
-                <h2>Welcome aboard, {welcomeName}!</h2>
-                <p>Your seat is saved. Time to find your bus.</p>
+                <h2>{t('login.boardTitle', { name: welcomeName })}</h2>
+                <p>{t('login.boardSub')}</p>
                 <button
                   type="button"
                   className="find-link"
                   onClick={() => navigate('/buses')}
                 >
-                  Find my bus
+                  {t('login.enterFinderBtn')}
                 </button>
               </div>
             </div>
@@ -652,10 +668,10 @@ export const LoginPage: React.FC = () => {
                 disabled={mode !== 'in' || isSubmitting}
                 tabIndex={mode === 'in' ? 0 : -1}
               >
-                {isSubmitting ? 'Punching...' : 'Punch my ticket →'}
+                {isSubmitting ? t('login.punchingBtn') : t('login.punchBtn')}
               </button>
               <div className="divider-or" aria-hidden="true">
-                <span>or</span>
+                <span>{t('login.orDivider')}</span>
               </div>
               <button
                 className="google-btn"
@@ -686,19 +702,19 @@ export const LoginPage: React.FC = () => {
                     d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                   />
                 </svg>
-                <span>Sign in with Google</span>
+                <span>{t('login.googleBtn')}</span>
               </button>
             </div>
           </div>
 
-          {/* TICKET 2: SIGN UP */}
+          {/* TICKET 2: SIGN UP (Reverse Face) */}
           <div
-            key={`ticket-signup-${animStep}`}
+            ref={signupCardRef}
             className={`ticket ticket-signup ${mode === 'up' ? 'ticket-front' : 'ticket-back'} ${
-              animStep === 0 ? '' : mode === 'up' ? 'deal-to-top' : 'drop-to-back'
-            } ${isTorn && mode === 'up' ? 'tear' : ''}`}
+              isTorn && mode === 'up' ? 'tear' : ''
+            }`}
             id="ticket-signup"
-            onClick={mode === 'in' ? () => switchMode('up') : undefined}
+            aria-hidden={mode !== 'up'}
           >
             <div className="main">
               <div className="form su" id="form-signup">
@@ -710,8 +726,8 @@ export const LoginPage: React.FC = () => {
                   <div className="l" />
                   <span>ANYWHERE</span>
                 </div>
-                <h1>Get your first ticket</h1>
-                <p className="sub">Fast boarding, saved stops & live alerts.</p>
+                <h1>{t('login.signupTitle')}</h1>
+                <p className="sub">{t('login.signupSub')}</p>
 
                 <div
                   className="seg su"
@@ -729,7 +745,7 @@ export const LoginPage: React.FC = () => {
                       switchMode('in');
                     }}
                   >
-                    Log in
+                    {t('login.tabIn')}
                   </button>
                   <button
                     type="button"
@@ -741,7 +757,7 @@ export const LoginPage: React.FC = () => {
                       switchMode('up');
                     }}
                   >
-                    Sign up
+                    {t('login.tabUp')}
                   </button>
                 </div>
 
@@ -754,13 +770,13 @@ export const LoginPage: React.FC = () => {
                   <div className="name on">
                     <div>
                       <label className={`fld ${badName ? 'bad' : ''}`} id="fn-signup">
-                        <span>PASSENGER NAME</span>
+                        <span>{t('login.nameUpper')}</span>
                         <div className="inp">
                           <input
                             id="name-signup"
                             autoComplete="name"
                             maxLength={50}
-                            placeholder="Your name"
+                            placeholder={t('login.namePlaceholder')}
                             value={name}
                             readOnly={mode !== 'up'}
                             tabIndex={mode === 'up' ? 0 : -1}
@@ -776,7 +792,7 @@ export const LoginPage: React.FC = () => {
                   </div>
 
                   <label className={`fld ${badEmail ? 'bad' : ''}`} id="fe-signup">
-                    <span>EMAIL ADDRESS</span>
+                    <span>{t('login.emailUpper')}</span>
                     <div className="inp">
                       <input
                         id="email-signup"
@@ -784,7 +800,7 @@ export const LoginPage: React.FC = () => {
                         autoComplete="email"
                         inputMode="email"
                         maxLength={100}
-                        placeholder="you@example.com"
+                        placeholder={t('login.emailPlaceholder')}
                         value={signupEmail}
                         readOnly={mode !== 'up'}
                         tabIndex={mode === 'up' ? 0 : -1}
@@ -794,11 +810,11 @@ export const LoginPage: React.FC = () => {
                         }}
                       />
                     </div>
-                    <div className="msg">Enter a valid email address.</div>
+                    <div className="msg">{t('login.emailErr')}</div>
                   </label>
 
                   <label className={`fld ${badPhone ? 'bad' : ''}`} id="fphone-signup">
-                    <span>PHONE NUMBER</span>
+                    <span>{t('login.phoneUpper')}</span>
                     <div className="inp">
                       <input
                         id="phone-signup"
@@ -806,7 +822,7 @@ export const LoginPage: React.FC = () => {
                         autoComplete="tel"
                         inputMode="tel"
                         maxLength={16}
-                        placeholder="10-digit mobile number"
+                        placeholder={t('login.phonePlaceholder')}
                         value={signupPhone}
                         readOnly={mode !== 'up'}
                         tabIndex={mode === 'up' ? 0 : -1}
@@ -816,16 +832,13 @@ export const LoginPage: React.FC = () => {
                         }}
                       />
                     </div>
-                    <div className="msg">Enter a valid 10-digit mobile number.</div>
+                    <div className="msg">{t('login.phoneErr')}</div>
                   </label>
 
                   {/* OTP FIELD REPLACING PASSWORD & CONFIRM PASSWORD */}
                   <label className={`fld ${badSignupOtp ? 'bad' : ''}`} id="fotp-signup">
                     <div className="fld-label-row">
-                      <span>ONE-TIME PASSWORD (OTP)</span>
-                      {otpSent && otpCountdown > 0 && (
-                        <span className="otp-countdown-text">Resend in {otpCountdown}s</span>
-                      )}
+                      <span>{t('login.otpUpper')}</span>
                     </div>
                     <div className="inp otp-inp">
                       <input
@@ -835,7 +848,7 @@ export const LoginPage: React.FC = () => {
                         pattern="[0-9]*"
                         maxLength={6}
                         autoComplete="one-time-code"
-                        placeholder={otpSent ? "Enter 6-digit OTP" : "Click 'Send OTP'"}
+                        placeholder={otpSent ? t('login.otpPhReady') : t('login.otpPhIdle')}
                         value={signupOtp}
                         readOnly={mode !== 'up'}
                         tabIndex={mode === 'up' ? 0 : -1}
@@ -855,7 +868,7 @@ export const LoginPage: React.FC = () => {
                           handleSendOtp('up');
                         }}
                       >
-                        {isSendingOtp ? 'Sending...' : otpCountdown > 0 ? `${otpCountdown}s` : otpSent ? 'Resend' : 'Send OTP'}
+                        {isSendingOtp ? t('login.sending') : otpCountdown > 0 ? `${otpCountdown}s` : otpSent ? t('login.resendShort') : t('login.sendOtp')}
                       </button>
                     </div>
                     <div className="msg">{otpErrorMsg}</div>
@@ -879,23 +892,6 @@ export const LoginPage: React.FC = () => {
                     </div>
                   )}
 
-                  {otpSent && (
-                    <div className="resend-otp-inline resend-signup">
-                      <span className="resend-otp-hint">Didn't receive the OTP?</span>
-                      <button
-                        type="button"
-                        className="resend-otp-link"
-                        disabled={otpCountdown > 0 || isSendingOtp}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSendOtp('up');
-                        }}
-                      >
-                        {isSendingOtp ? 'Sending...' : otpCountdown > 0 ? `Resend in ${otpCountdown}s` : 'Resend OTP'}
-                      </button>
-                    </div>
-                  )}
-
                   {serverError && mode === 'up' && (
                     <div className="login-server-error-banner" role="alert">
                       <span>⚠️</span>
@@ -903,7 +899,7 @@ export const LoginPage: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="barcode" aria-hidden="true" />
+                  <SupportBarcodeStrip />
                 </form>
               </div>
 
@@ -912,14 +908,14 @@ export const LoginPage: React.FC = () => {
                   <circle cx="50" cy="50" r="44" />
                   <path d="M30 52l14 14 27-30" />
                 </svg>
-                <h2>Welcome aboard, {welcomeName}!</h2>
-                <p>Your seat is saved. Time to find your bus.</p>
+                <h2>{t('login.boardTitle', { name: welcomeName })}</h2>
+                <p>{t('login.boardSub')}</p>
                 <button
                   type="button"
                   className="find-link"
                   onClick={() => navigate('/buses')}
                 >
-                  Find my bus
+                  {t('login.enterFinderBtn')}
                 </button>
               </div>
             </div>
@@ -933,10 +929,10 @@ export const LoginPage: React.FC = () => {
                 disabled={mode !== 'up' || isSubmitting}
                 tabIndex={mode === 'up' ? 0 : -1}
               >
-                {isSubmitting ? 'Issuing pass...' : 'Issue my ticket →'}
+                {isSubmitting ? t('login.issuingBtn') : t('login.issueBtn')}
               </button>
               <div className="divider-or" aria-hidden="true">
-                <span>or</span>
+                <span>{t('login.orDivider')}</span>
               </div>
               <button
                 className="google-btn"
@@ -967,11 +963,24 @@ export const LoginPage: React.FC = () => {
                     d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                   />
                 </svg>
-                <span>Sign in with Google</span>
+                <span>{t('login.googleBtn')}</span>
               </button>
             </div>
           </div>
+          </div>
         </div>
+
+        {!isTorn && (
+          <div className="guest-skip-wrap">
+            <button
+              type="button"
+              className="guest-skip-btn"
+              onClick={() => board('Traveller', true)}
+            >
+              {t('login.guestBtn')}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Animated road and bus */}

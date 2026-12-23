@@ -15,7 +15,14 @@ import { TimeFilter, TypeFilter, OwnerFilter, AcFilter } from '../types/transit'
 import { TIMES, TYPES, OWNERS, AC_TYPES } from '../data/transitData';
 import { StopSelectMenu } from './StopSelectMenu';
 import { CustomDatePickerModal } from './CustomDatePickerModal';
-import { formatJourneyDate, getTodayDateString } from '../utils/transitEngine';
+import { formatJourneyDate, getTodayDateString, isValidLocation, areLocationsSame } from '../utils/transitEngine';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  translateTimeFilterLabel,
+  translateAcFilterLabel,
+  translateTypeFilterLabel,
+  translateOwnerFilterLabel,
+} from '../i18n/translations';
 
 interface SearchSectionProps {
   from: string;
@@ -55,6 +62,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
   onChangeOwnerFilter,
   onChangeAcFilter
 }) => {
+  const { lang, t } = useLanguage();
   const [isSpinning, setIsSpinning] = useState(false);
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -77,22 +85,22 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
     onSwap();
   };
 
-  // Validation with defensive arrays
+  // Validation supporting both individual bus stands and full city names
   const safeStops = Array.isArray(stops) ? stops : [];
   const trimmedFrom = (from || '').trim();
   const trimmedTo = (to || '').trim();
-  const badFrom = trimmedFrom && !safeStops.includes(trimmedFrom);
-  const badTo = trimmedTo && !safeStops.includes(trimmedTo);
+  const badFrom = trimmedFrom && !isValidLocation(trimmedFrom, safeStops);
+  const badTo = trimmedTo && !isValidLocation(trimmedTo, safeStops);
 
   let errorMessage = '';
   if (badFrom && badTo) {
-    errorMessage = 'Pick a stop from the list for the from and to boxes.';
+    errorMessage = t('search.errGeneric');
   } else if (badFrom) {
-    errorMessage = 'Pick a stop from the list for the from box.';
+    errorMessage = t('search.errInvalidFrom');
   } else if (badTo) {
-    errorMessage = 'Pick a stop from the list for the to box.';
-  } else if (trimmedFrom && trimmedFrom === trimmedTo) {
-    errorMessage = 'Choose two different stops.';
+    errorMessage = t('search.errInvalidTo');
+  } else if (trimmedFrom && trimmedTo && areLocationsSame(trimmedFrom, trimmedTo)) {
+    errorMessage = t('search.errSameRoute');
   }
 
   const handleOpenDatePicker = (e?: React.MouseEvent) => {
@@ -114,14 +122,14 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
   }, []);
 
   return (
-    <section className="search" aria-label="Find a bus">
+    <section className="search" aria-label={t('nav.findBus')}>
       <div className="fields">
         <StopSelectMenu
           id="from"
-          label="SOURCE"
+          label={t('search.sourceLabel')}
           value={from}
           stops={stops}
-          placeholder="Ex: Chandigarh, Ludhiana..."
+          placeholder={t('search.exFrom')}
           otherValue={to}
           onChange={onChangeFrom}
         />
@@ -129,20 +137,20 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
         <button
           className={`swap ${isSpinning ? 'spin' : ''}`}
           id="swap"
-          aria-label="Swap source and destination"
+          aria-label={t('search.swapTitle')}
           type="button"
           onClick={handleSwapClick}
-          title="Swap source and destination"
+          title={t('search.swapTitle')}
         >
           <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
         <StopSelectMenu
           id="to"
-          label="DESTINATION"
+          label={t('search.destLabel')}
           value={to}
           stops={stops}
-          placeholder="Ex: Amritsar, Jalandhar..."
+          placeholder={t('search.exTo')}
           otherValue={from}
           onChange={onChangeTo}
         />
@@ -150,20 +158,21 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
 
       {/* Date of Journey */}
       <div className="journey-date-wrapper">
-        <label className="location-label flex items-center justify-between" htmlFor="journey-date-input">
+        <div id="journey-date-label" className="location-label flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-[var(--coral)]" />
-            <span>DATE OF JOURNEY</span>
+            <span>{t('search.dateLabel')}</span>
           </span>
           <span className="text-[11px] text-[var(--muted)] font-normal hidden sm:inline">
-            Click box or calendar to pick any date
+            {t('search.dateHint')}
           </span>
-        </label>
+        </div>
 
         <div className="journey-date-row">
           <div
             className="journey-date-input-box"
-            title="Click to choose journey date"
+            title={t('search.dateHint')}
+            aria-labelledby="journey-date-label"
             onClick={handleOpenDatePicker}
             role="button"
             tabIndex={0}
@@ -177,12 +186,12 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
             <div className="flex items-center gap-2 min-w-0 pointer-events-none">
               <Calendar className="w-4 h-4 text-[var(--coral)] shrink-0 ml-3.5" />
               <span className="journey-date-label-badge font-semibold truncate">
-                {formatJourneyDate(journeyDate)}
+                {formatJourneyDate(journeyDate, lang, t('search.today'), t('search.tomorrow'))}
               </span>
             </div>
 
             <div className="journey-date-change-pill mr-3 shrink-0 pointer-events-none">
-              <span>Choose ▾</span>
+              <span>{t('search.chooseDate')}</span>
             </div>
           </div>
 
@@ -193,7 +202,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               aria-pressed={journeyDate === todayStr}
               onClick={() => onChangeJourneyDate(todayStr)}
             >
-              Today
+              {t('search.today')}
             </button>
             <button
               type="button"
@@ -201,7 +210,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               aria-pressed={journeyDate === tomorrowStr}
               onClick={() => onChangeJourneyDate(tomorrowStr)}
             >
-              Tomorrow
+              {t('search.tomorrow')}
             </button>
           </div>
         </div>
@@ -236,7 +245,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               <SlidersHorizontal className="w-4 h-4 text-[var(--coral)]" />
             </div>
             <div className="flex items-center gap-2 text-left min-w-0">
-              <span className="font-bold text-sm text-[var(--ink)]">Filter Buses</span>
+              <span className="font-bold text-sm text-[var(--ink)]">{t('search.filterBtn')}</span>
               {activeFilterCount > 0 && (
                 <span className="filter-active-count-badge">
                   {activeFilterCount}
@@ -250,22 +259,22 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               <div className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--muted)]">
                 {timeFilter !== 'all' && (
                   <span className="active-filter-mini-chip">
-                    {TIMES.find(t => t[0] === timeFilter)?.[1]}
+                    {translateTimeFilterLabel(timeFilter, t)}
                   </span>
                 )}
                 {acFilter !== 'any' && (
                   <span className="active-filter-mini-chip">
-                    {AC_TYPES.find(t => t[0] === acFilter)?.[1]}
+                    {translateAcFilterLabel(acFilter, t)}
                   </span>
                 )}
                 {typeFilter !== 'any' && (
                   <span className="active-filter-mini-chip">
-                    {TYPES.find(t => t[0] === typeFilter)?.[1]}
+                    {translateTypeFilterLabel(typeFilter, t)}
                   </span>
                 )}
                 {ownerFilter !== 'any' && (
                   <span className="active-filter-mini-chip">
-                    {OWNERS.find(t => t[0] === ownerFilter)?.[1]}
+                    {translateOwnerFilterLabel(ownerFilter, t)}
                   </span>
                 )}
               </div>
@@ -288,10 +297,10 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               <div className="filter-subpart">
                 <p className="filter-subpart-title">
                   <Clock className="w-3.5 h-3.5 text-[var(--coral)]" />
-                  <span>Departure Time</span>
+                  <span>{t('search.departureTime')}</span>
                 </p>
                 <div className="pills" id="times">
-                  {TIMES.map(([k, label]) => (
+                  {TIMES.map(([k]) => (
                     <button
                       key={k}
                       className="pill"
@@ -299,7 +308,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
                       aria-pressed={timeFilter === k}
                       onClick={() => onChangeTimeFilter(k as TimeFilter)}
                     >
-                      {label}
+                      {translateTimeFilterLabel(k, t)}
                     </button>
                   ))}
                 </div>
@@ -309,10 +318,10 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               <div className="filter-subpart">
                 <p className="filter-subpart-title">
                   <Wind className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                  <span>Bus Comfort (AC / Non-AC)</span>
+                  <span>{t('search.busComfort')}</span>
                 </p>
                 <div className="pills" id="acTypes">
-                  {AC_TYPES.map(([k, label]) => (
+                  {AC_TYPES.map(([k]) => (
                     <button
                       key={k}
                       className="pill"
@@ -320,7 +329,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
                       aria-pressed={acFilter === k}
                       onClick={() => onChangeAcFilter(k as AcFilter)}
                     >
-                      {label}
+                      {translateAcFilterLabel(k, t)}
                     </button>
                   ))}
                 </div>
@@ -330,10 +339,10 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               <div className="filter-subpart">
                 <p className="filter-subpart-title">
                   <Zap className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Speed Type</span>
+                  <span>{t('search.speedType')}</span>
                 </p>
                 <div className="pills" id="types">
-                  {TYPES.map(([k, label]) => (
+                  {TYPES.map(([k]) => (
                     <button
                       key={k}
                       className="pill"
@@ -341,7 +350,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
                       aria-pressed={typeFilter === k}
                       onClick={() => onChangeTypeFilter(k as TypeFilter)}
                     >
-                      {label}
+                      {translateTypeFilterLabel(k, t)}
                     </button>
                   ))}
                 </div>
@@ -351,10 +360,10 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
               <div className="filter-subpart">
                 <p className="filter-subpart-title">
                   <Building2 className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Operator Type</span>
+                  <span>{t('search.operatorType')}</span>
                 </p>
                 <div className="pills" id="owners">
-                  {OWNERS.map(([k, label]) => (
+                  {OWNERS.map(([k]) => (
                     <button
                       key={k}
                       className="pill"
@@ -362,7 +371,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
                       aria-pressed={ownerFilter === k}
                       onClick={() => onChangeOwnerFilter(k as OwnerFilter)}
                     >
-                      {label}
+                      {translateOwnerFilterLabel(k, t)}
                     </button>
                   ))}
                 </div>
@@ -373,8 +382,8 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
             <div className="filter-menu-footer">
               <span className="text-xs text-[var(--muted)] font-medium">
                 {activeFilterCount > 0
-                  ? `${activeFilterCount} active ${activeFilterCount === 1 ? 'filter' : 'filters'} applied`
-                  : 'All filters default (showing all scheduled buses)'}
+                  ? t('filter.summaryActive', { count: activeFilterCount })
+                  : t('filter.summaryDefault')}
               </span>
 
               <div className="flex items-center gap-2">
@@ -383,10 +392,10 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
                     type="button"
                     onClick={handleResetFilters}
                     className="filter-reset-btn"
-                    title="Reset all filters to default"
+                    title={t('search.resetAll')}
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reset All</span>
+                    <span>{t('search.resetAll')}</span>
                   </button>
                 )}
                 <button
@@ -394,7 +403,7 @@ export const SearchSection: React.FC<SearchSectionProps> = ({
                   onClick={() => setIsFilterMenuOpen(false)}
                   className="filter-done-btn"
                 >
-                  Done
+                  {t('search.done')}
                 </button>
               </div>
             </div>
